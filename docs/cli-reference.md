@@ -130,6 +130,7 @@ When both `--include-project` and `--exclude-project` are specified, exclusion t
 | `--tag-commits` | Create a lightweight git tag on the feature branch commit | |
 | `--no-incremental-prs` | Skip repos that already have open NuGroom PRs (warns and skips) | |
 | `--ignore-renovate` | Skip reading `renovate.json` from repositories | |
+| `--minage <days>` | Minimum age in days a package version must have before it is considered as the latest. Versions published more recently are skipped. Security updates bypass this threshold when the age-filtered latest has known vulnerabilities. | |
 
 ---
 

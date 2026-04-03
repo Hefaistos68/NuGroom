@@ -20,6 +20,7 @@ namespace NuGroom.Nuget
 		private readonly ILogger _logger;
 		private readonly Dictionary<string, FeedAuth> _authMap;
 		private readonly ISettings _settings;
+		private readonly int? _minAgeDays;
 
 		/// <summary>
 		/// Represents NuGet package information
@@ -45,7 +46,8 @@ namespace NuGroom.Nuget
 			bool IsVulnerable = false,
 			List<string>? Vulnerabilities = null,
 			string? FeedName = null,
-			IReadOnlyList<string>? AvailableVersions = null);
+			IReadOnlyList<string>? AvailableVersions = null,
+			string? UnfilteredLatestVersion = null);
 
 		/// <summary>
 		/// Represents a potential source project for a package
@@ -61,11 +63,13 @@ namespace NuGroom.Nuget
 		/// </summary>
 		/// <param name="feeds">The feeds.</param>
 		/// <param name="feedAuth">The feed auth.</param>
-		public NuGetPackageResolver(List<Feed>? feeds = null, List<FeedAuth>? feedAuth = null)
+		/// <param name="minAgeDays">Minimum age in days a package version must have to be considered as the latest.</param>
+		public NuGetPackageResolver(List<Feed>? feeds = null, List<FeedAuth>? feedAuth = null, int? minAgeDays = null)
 		{
 			_packageCache = new ConcurrentDictionary<string, PackageInfo>();
 			_logger = NullLogger.Instance;
 			_repositories = new List<(string, SourceRepository)>();
+			_minAgeDays = minAgeDays;
 			_authMap = (feedAuth ?? new List<FeedAuth>()).ToDictionary(
 				a => a.FeedName.Trim(),
 				a => a,
@@ -547,7 +551,59 @@ namespace NuGroom.Nuget
 										  .OrderByDescending(m => m.Identity.Version)
 										  .ToList();
 
-					var stable = stableVersions.FirstOrDefault();
+						// Track the absolute newest version before any age filtering
+						var unfilteredLatest = stableVersions.FirstOrDefault();
+						string? unfilteredLatestVersion = null;
+
+						// Apply minimum age filter: skip versions published more recently than the threshold
+						if (_minAgeDays.HasValue && _minAgeDays.Value > 0)
+						{
+							var cutoffDate = DateTimeOffset.UtcNow.AddDays(-_minAgeDays.Value);
+
+							var filteredVersions = stableVersions
+								.Where(m => m.Published.HasValue && m.Published.Value <= cutoffDate)
+								.ToList();
+
+							// Security bypass: if the age-filtered latest has known vulnerabilities,
+							// fall back to the unfiltered latest non-vulnerable version (Renovate-compatible behavior)
+							var filteredLatest = filteredVersions.FirstOrDefault();
+
+							if (filteredLatest != null && DetectVulnerabilities(filteredLatest).Count > 0 && unfilteredLatest != null)
+							{
+								var safeUnfiltered = stableVersions.FirstOrDefault(m => DetectVulnerabilities(m).Count == 0);
+
+								if (safeUnfiltered != null && safeUnfiltered.Identity.Version > filteredLatest.Identity.Version)
+								{
+									Logger.Debug($"MinAge security bypass ({_minAgeDays.Value}d): {packageName} age-filtered latest " +
+										$"{filteredLatest.Identity.Version} has vulnerabilities, using {safeUnfiltered.Identity.Version} instead");
+									stableVersions = stableVersions
+										.Where(m => m.Identity.Version <= safeUnfiltered.Identity.Version)
+										.ToList();
+								}
+								else
+								{
+									stableVersions = filteredVersions;
+								}
+							}
+							else
+							{
+								stableVersions = filteredVersions;
+
+								if (filteredVersions.Count > 0)
+								{
+									Logger.Debug($"MinAge filter ({_minAgeDays.Value}d): {packageName} resolved to {filteredVersions[0].Identity.Version} (cutoff: {cutoffDate:yyyy-MM-dd})");
+								}
+							}
+
+							// Record unfiltered latest when it differs from the filtered result
+							if (unfilteredLatest != null && stableVersions.Count > 0 &&
+								unfilteredLatest.Identity.Version > stableVersions[0].Identity.Version)
+							{
+								unfilteredLatestVersion = unfilteredLatest.Identity.Version.ToNormalizedString();
+							}
+						}
+
+						var stable = stableVersions.FirstOrDefault();
 
 					if (stable == null)
 					{
@@ -591,7 +647,8 @@ namespace NuGroom.Nuget
 					IsVulnerable: isVulnerable,
 					Vulnerabilities: isVulnerable ? vulnerabilities : null,
 					FeedName: feedName,
-					AvailableVersions: allVersionStrings);
+					AvailableVersions: allVersionStrings,
+					UnfilteredLatestVersion: unfilteredLatestVersion);
 			}
 			catch (Exception ex)
 			{

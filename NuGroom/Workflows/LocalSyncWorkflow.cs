@@ -26,7 +26,7 @@ namespace NuGroom.Workflows
 			}
 
 			var effectiveUpdateConfig = UpdateConfig.GetEffective(parseResult.UpdateConfig);
-			var resolver = new NuGetPackageResolver(parseResult.Feeds, parseResult.FeedAuth);
+			var resolver = new NuGetPackageResolver(parseResult.Feeds, parseResult.FeedAuth, parseResult.MinAgeDays);
 
 			foreach (var syncConfig in parseResult.SyncConfigs)
 			{

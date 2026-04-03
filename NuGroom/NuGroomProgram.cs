@@ -58,7 +58,8 @@ namespace NuGroom
 					parseResult.UpdateConfig,
 					parseResult.Feeds,
 					parseResult.FeedAuth,
-					parseResult.IgnoreRenovate);
+					parseResult.IgnoreRenovate,
+					parseResult.MinAgeDays);
 			}
 
 			return 0;

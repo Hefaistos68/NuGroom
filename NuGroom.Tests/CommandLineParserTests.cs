@@ -1779,5 +1779,89 @@ namespace NuGroom.Tests
 			result.Config.ShouldBeNull();
 			result.LocalPaths.ShouldBeNull();
 		}
+
+		// ── MinAge option ─────────────────────────────────────────────
+
+		[Test]
+		public void WhenMinAgeSetThenMinAgeDaysIsParsed()
+		{
+			var args = MinimalValidArgs.Concat(["--minage", "30"]).ToArray();
+
+			var result = CommandLineParser.Parse(args);
+
+			result.MinAgeDays.ShouldBe(30);
+		}
+
+		[Test]
+		public void WhenMinAgeNotSetThenMinAgeDaysIsNull()
+		{
+			var result = CommandLineParser.Parse(MinimalValidArgs);
+
+			result.MinAgeDays.ShouldBeNull();
+		}
+
+		[Test]
+		public void WhenMinAgeZeroThenMinAgeDaysIsNull()
+		{
+			var args = MinimalValidArgs.Concat(["--minage", "0"]).ToArray();
+
+			var result = CommandLineParser.Parse(args);
+
+			result.MinAgeDays.ShouldBeNull();
+		}
+
+		[Test]
+		public void WhenMinAgeNegativeThenMinAgeDaysIsNull()
+		{
+			var args = MinimalValidArgs.Concat(["--minage", "-5"]).ToArray();
+
+			var result = CommandLineParser.Parse(args);
+
+			result.MinAgeDays.ShouldBeNull();
+		}
+
+		[Test]
+		public void WhenMinAgeNonNumericThenMinAgeDaysIsNull()
+		{
+			var args = MinimalValidArgs.Concat(["--minage", "abc"]).ToArray();
+
+			var result = CommandLineParser.Parse(args);
+
+			result.MinAgeDays.ShouldBeNull();
+		}
+
+		[Test]
+		public void WhenConfigFileHasMinAgeThenMinAgeDaysIsApplied()
+		{
+			var configPath = Path.Combine(Path.GetTempPath(), $"nugroom-test-{Guid.NewGuid()}.json");
+			var config = new ToolConfig
+			{
+				Organization = "https://dev.azure.com/org",
+				Token        = "token",
+				MinAgeDays   = 14
+			};
+			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
+
+			var result = CommandLineParser.Parse(["--config", configPath]);
+
+			result.MinAgeDays.ShouldBe(14);
+		}
+
+		[Test]
+		public void WhenCliMinAgeOverridesConfigFileThenCliWins()
+		{
+			var configPath = Path.Combine(Path.GetTempPath(), $"nugroom-test-{Guid.NewGuid()}.json");
+			var config = new ToolConfig
+			{
+				Organization = "https://dev.azure.com/org",
+				Token        = "token",
+				MinAgeDays   = 14
+			};
+			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
+
+			var result = CommandLineParser.Parse(["--config", configPath, "--minage", "30"]);
+
+			result.MinAgeDays.ShouldBe(30);
+		}
 	}
 }

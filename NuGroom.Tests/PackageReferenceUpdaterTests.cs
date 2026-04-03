@@ -533,5 +533,66 @@ namespace NuGroom.Tests
 			fileUpdates[1].Updates.Count.ShouldBe(1);
 			fileUpdates[1].Updates[0].PackageName.ShouldBe("PkgB");
 		}
+
+		[Test]
+		public void WhenVulnerablePackageWithUnfilteredLatestThenSecurityBypassUsesUnfilteredVersion()
+		{
+			var updater = new PackageReferenceUpdater(UpdateScope.Patch);
+
+			// LatestVersion (age-filtered) is the same as current → no normal update.
+			// But the package is vulnerable and UnfilteredLatestVersion is set,
+			// so the security bypass should pick UnfilteredLatestVersion.
+			var nugetInfo = new NuGetPackageResolver.PackageInfo(
+				"VulnPkg", true, null, null, null, null, null, null, null, null,
+				[], false, null, [],
+				LatestVersion: "1.0.0",
+				ResolvedVersion: "1.0.0",
+				IsVulnerable: true,
+				Vulnerabilities: ["CVE-2024-12345"],
+				AvailableVersions: new List<string> { "1.0.0", "1.0.1" },
+				UnfilteredLatestVersion: "1.0.1");
+
+			var references = new List<PackageReferenceExtractor.PackageReference>
+			{
+				new("VulnPkg", "1.0.0", "/src/Project/Project.csproj", "MyRepo", "Project", 10,
+					NuGetInfo: nugetInfo)
+			};
+
+			var plans = updater.BuildUpdatePlans(references);
+
+			plans.Count.ShouldBe(1);
+			var update = plans[0].FileUpdates[0].Updates[0];
+			update.PackageName.ShouldBe("VulnPkg");
+			update.NewVersion.ShouldBe("1.0.1");
+		}
+
+		[Test]
+		public void WhenNonVulnerablePackageWithUnfilteredLatestThenSecurityBypassDoesNotApply()
+		{
+			var updater = new PackageReferenceUpdater(UpdateScope.Patch);
+
+			// LatestVersion is the same as current → no normal update.
+			// Available versions don't contain anything newer in-scope either.
+			// Package is NOT vulnerable, so security bypass should NOT apply
+			// even though UnfilteredLatestVersion is set.
+			var nugetInfo = new NuGetPackageResolver.PackageInfo(
+				"SafePkg", true, null, null, null, null, null, null, null, null,
+				[], false, null, [],
+				LatestVersion: "1.0.0",
+				ResolvedVersion: "1.0.0",
+				IsVulnerable: false,
+				AvailableVersions: new List<string> { "1.0.0" },
+				UnfilteredLatestVersion: "1.0.1");
+
+			var references = new List<PackageReferenceExtractor.PackageReference>
+			{
+				new("SafePkg", "1.0.0", "/src/Project/Project.csproj", "MyRepo", "Project", 10,
+					NuGetInfo: nugetInfo)
+			};
+
+			var plans = updater.BuildUpdatePlans(references);
+
+			plans.ShouldBeEmpty();
+		}
 	}
 }

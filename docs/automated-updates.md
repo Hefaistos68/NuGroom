@@ -115,9 +115,36 @@ Version properties that do not exist in a project file are silently skipped. The
 
 ---
 
+## Minimum Age Filter
+
+Use `--minage <days>` or `"MinAgeDays": 30` in the config file to skip package versions that were published too recently. When set, only versions whose publish date is at least the specified number of days ago are considered as the latest available version.
+
+This is useful to avoid adopting brand-new releases that might contain undiscovered bugs:
+
+```bash
+# Only consider versions published at least 30 days ago
+nugroom --config settings.json --dry-run --minage 30
+```
+
+```json
+{
+  "MinAgeDays": 30
+}
+```
+
+The filter applies to all resolution — scans, updates, and sync (when no explicit target version is specified). If no version meets the age threshold, the package is reported as not found on the feed.
+
+### Security Bypass
+
+When the minimum age filter is active, **security updates bypass the age threshold**. If the age-filtered latest version of a package has known NuGet vulnerabilities, the tool automatically falls back to the newest non-vulnerable version — even if that version was published more recently than the minimum age cutoff.
+
+This matches the behavior of [Renovate's `minimumReleaseAge`](https://docs.renovatebot.com/key-concepts/minimum-release-age/), which allows security patches through regardless of age constraints. The bypass ensures that known-vulnerable versions are never selected as the update target when a safer alternative exists.
+
+---
+
 ## Source Packages Only
 
-Use `--source-packages-only` or `"SourcePackagesOnly": true` to restrict updates to packages that have identified source projects in the scanned repositories.
+Use `--source-packages-only`
 
 ---
 

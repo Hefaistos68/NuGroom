@@ -22,7 +22,8 @@ namespace NuGroom.Workflows
 		bool IgnoreRenovate,
 		List<PinnedPackage>? PinnedPackages = null,
 		bool IncludePackagesConfig = false,
-		VulnerabilityConfig? VulnerabilityConfig = null)
+		VulnerabilityConfig? VulnerabilityConfig = null,
+		int? MinAgeDays = null)
 	{
 		/// <summary>
 		/// Creates a <see cref="ScanOptions"/> from a validated <see cref="ParseResult"/>.
@@ -44,7 +45,8 @@ namespace NuGroom.Workflows
 				result.IgnoreRenovate,
 				result.UpdateConfig?.PinnedPackages,
 				result.IncludePackagesConfig,
-				result.VulnerabilityConfig);
+				result.VulnerabilityConfig,
+				result.MinAgeDays);
 		}
 
 		/// <summary>
@@ -93,7 +95,7 @@ namespace NuGroom.Workflows
 
 			using var client = new AzureDevOpsClient(options.Config);
 			var extractor = new PackageReferenceExtractor(options.ExclusionList);
-			var nugetResolver = options.ResolveNuGet ? new NuGetPackageResolver(options.Feeds, options.FeedAuth) : null;
+			var nugetResolver = options.ResolveNuGet ? new NuGetPackageResolver(options.Feeds, options.FeedAuth, options.MinAgeDays) : null;
 			var context = new ScanContext();
 
 			try

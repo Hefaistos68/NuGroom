@@ -32,7 +32,8 @@ namespace NuGroom
 		List<string>? LocalPaths = null,
 		List<string>? ExcludeProjectPatterns = null,
 		List<string>? IncludeProjectPatterns = null,
-		bool CaseSensitiveProjectFilters = false);
+		bool CaseSensitiveProjectFilters = false,
+		int? MinAgeDays = null);
 
 	/// <summary>
 	/// Parses and validates command line arguments and optional configuration files
@@ -92,6 +93,7 @@ namespace NuGroom
 			public bool PerProject { get; set; }
 			public VulnerabilityConfig? VulnerabilityConfig { get; set; }
 			public List<string> LocalPaths { get; } = new();
+			public int? MinAgeDays { get; set; }
 		}
 
 		private static UpdateConfig EnsureUpdateConfig(CliParsingState state, bool markRequested = false)
@@ -565,17 +567,37 @@ namespace NuGroom
 						state.VulnerabilityConfig.CacheEnabled = false;
 						break;
 					case "--export-vulnerabilities":
-						if (i + 1 < args.Length)
-						{
-							state.ExportVulnerabilitiesPath = args[++i];
-						}
-						else
-						{
-							Console.WriteLine("Warning: --export-vulnerabilities requires a path.");
-						}
+							if (i + 1 < args.Length)
+							{
+								state.ExportVulnerabilitiesPath = args[++i];
+							}
+							else
+							{
+								Console.WriteLine("Warning: --export-vulnerabilities requires a path.");
+							}
 
-						break;
-					default:
+							break;
+						case "--minage":
+							if (i + 1 < args.Length)
+							{
+								var minAgeStr = args[++i];
+
+								if (int.TryParse(minAgeStr, out var minAgeDays) && minAgeDays > 0)
+								{
+									state.MinAgeDays = minAgeDays;
+								}
+								else
+								{
+									Console.WriteLine($"Error: --minage requires a positive integer (got '{minAgeStr}').");
+								}
+							}
+							else
+							{
+								Console.WriteLine("Error: --minage requires a number of days.");
+							}
+
+							break;
+						default:
 						Console.WriteLine($"Error: Unknown argument '{args[i]}'");
 						ShowHelp();
 						break;
@@ -923,6 +945,11 @@ namespace NuGroom
 				state.ExportVulnerabilitiesPath = fileConfig.ExportVulnerabilities;
 			}
 
+			if (!state.MinAgeDays.HasValue && fileConfig.MinAgeDays.HasValue)
+			{
+				state.MinAgeDays = fileConfig.MinAgeDays.Value;
+			}
+
 			// Merge local paths from config file (additive)
 			if (fileConfig.Paths?.Any() == true)
 			{
@@ -1138,7 +1165,8 @@ namespace NuGroom
 				LocalPaths: state.LocalPaths.Count > 0 ? state.LocalPaths : null,
 				ExcludeProjectPatterns: state.ExcludeProjectPatterns.Count > 0 ? state.ExcludeProjectPatterns : null,
 				IncludeProjectPatterns: state.IncludeProjectPatterns.Count > 0 ? state.IncludeProjectPatterns : null,
-				CaseSensitiveProjectFilters: state.CaseSensitiveProjectFilters ?? false);
+				CaseSensitiveProjectFilters: state.CaseSensitiveProjectFilters ?? false,
+				MinAgeDays: state.MinAgeDays);
 		}
 
 		/// <summary>
@@ -1201,6 +1229,7 @@ namespace NuGroom
 			Console.WriteLine("  --tag-commits                Create a lightweight git tag on the feature branch commit");
 			Console.WriteLine("  --no-incremental-prs         Skip repos that already have open NuGroom PRs (exit with warning)");
 			Console.WriteLine("  --ignore-renovate            Skip reading renovate.json from repositories");
+			Console.WriteLine("  --minage <days>              Minimum age in days a package version must have before it is considered");
 			Console.WriteLine();
 			Console.WriteLine("Version Increment Options (applied to projects with updated references):");
 			Console.WriteLine("  --increment-project-version [scope]          Increment <Version> (Patch, Minor, or Major; default: Patch)");
