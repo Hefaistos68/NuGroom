@@ -11,6 +11,11 @@ namespace NuGroom
 		private readonly VersionWarningConfig _config;
 		private readonly Dictionary<string, string?> _pinnedPackages;
 
+		/// <summary>
+		/// Initializes a new instance of the <see cref="VersionWarningAnalyzer"/> class.
+		/// </summary>
+		/// <param name="config">The config.</param>
+		/// <param name="pinnedPackages">The pinned packages.</param>
 		public VersionWarningAnalyzer(VersionWarningConfig config, Dictionary<string, string?>? pinnedPackages = null)
 		{
 			_config = config ?? new VersionWarningConfig();

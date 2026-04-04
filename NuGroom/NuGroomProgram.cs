@@ -1,4 +1,4 @@
-﻿using NuGroom.Workflows;
+using NuGroom.Workflows;
 
 namespace NuGroom
 {
@@ -13,31 +13,47 @@ namespace NuGroom
 		/// </summary>
 		/// <param name="args">Command line arguments.</param>
 		/// <returns>Zero on success, non-zero on error.</returns>
-		static async Task<int> Main(string[] args)
+		private static async Task<int> Main(string[] args)
 		{
-			try
+			using var cts = new CancellationTokenSource();
+			Console.CancelKeyPress += (_, e) =>
 			{
-				var parseResult = CommandLineParser.Parse(args);
+				Logger.Warning("Cancellation requested...");
+				cts.Cancel();
+				e.Cancel = true;
+			};
 
-				// Local mode: Config is null but LocalPaths is populated — no ADO credentials needed
-				if (parseResult.LocalPaths is { Count: > 0 })
+			var cancellationToken = cts.Token;
+
+			try
 				{
-					return await RunLocalScanPipelineAsync(parseResult);
-				}
+					var parseResult = CommandLineParser.Parse(args);
 
-				if (parseResult.Config == null)
-				{
-					return 1;
-				}
+					// Vulnerability-only mode: scan all packages and report vulnerabilities only
+					if (parseResult.ListVulnerabilities)
+					{
+						return await ListVulnerabilitiesWorkflow.ExecuteAsync(parseResult, cancellationToken);
+					}
 
-				// Sync workflow is self-contained — skip the full scan/report pipeline
-				if (parseResult.SyncConfigs.Count > 0)
-				{
-					return await RunSyncWorkflowsAsync(parseResult);
-				}
+					// Local mode: Config is null but LocalPaths is populated — no ADO credentials needed
+					if (parseResult.LocalPaths is { Count: > 0 })
+					{
+						return await RunLocalScanPipelineAsync(parseResult, cancellationToken);
+					}
 
-				return await RunScanReportUpdatePipelineAsync(parseResult);
-			}
+					if (parseResult.Config == null)
+					{
+						return 1;
+					}
+
+					// Sync workflow is self-contained — skip the full scan/report pipeline
+					if (parseResult.SyncConfigs.Count > 0)
+					{
+						return await RunSyncWorkflowsAsync(parseResult, cancellationToken);
+					}
+
+					return await RunScanReportUpdatePipelineAsync(parseResult, cancellationToken);
+				}
 			catch (Exception ex)
 			{
 				ConsoleWriter.Out.Red().WriteLine($"Error: {ex.Message}").ResetColor();
@@ -48,7 +64,7 @@ namespace NuGroom
 		/// <summary>
 		/// Executes all configured sync workflows sequentially
 		/// </summary>
-		private static async Task<int> RunSyncWorkflowsAsync(ParseResult parseResult)
+		private static async Task<int> RunSyncWorkflowsAsync(ParseResult parseResult, CancellationToken cancellationToken)
 		{
 			foreach (var syncConfig in parseResult.SyncConfigs)
 			{
@@ -58,7 +74,9 @@ namespace NuGroom
 					parseResult.UpdateConfig,
 					parseResult.Feeds,
 					parseResult.FeedAuth,
-					parseResult.IgnoreRenovate);
+					parseResult.IgnoreRenovate,
+					parseResult.MinAgeDays,
+					cancellationToken);
 			}
 
 			return 0;
@@ -67,9 +85,9 @@ namespace NuGroom
 		/// <summary>
 		/// Executes the scan → report → update pipeline for local files and directories (no Azure DevOps connection).
 		/// </summary>
-		private static async Task<int> RunLocalScanPipelineAsync(ParseResult parseResult)
+		private static async Task<int> RunLocalScanPipelineAsync(ParseResult parseResult, CancellationToken cancellationToken)
 		{
-			var scanResult = await LocalScanWorkflow.ExecuteAsync(parseResult);
+			var scanResult = await LocalScanWorkflow.ExecuteAsync(parseResult, cancellationToken);
 
 			var references = scanResult.References;
 
@@ -79,7 +97,7 @@ namespace NuGroom
 
 				if (parseResult.SyncConfigs.Count > 0)
 				{
-					await LocalSyncWorkflow.ExecuteAsync(parseResult, references);
+					await LocalSyncWorkflow.ExecuteAsync(parseResult, references, cancellationToken);
 				}
 				else if (parseResult.MigrateToCpm)
 				{
@@ -97,10 +115,10 @@ namespace NuGroom
 		/// <summary>
 		/// Executes the full scan → report → update pipeline
 		/// </summary>
-		private static async Task<int> RunScanReportUpdatePipelineAsync(ParseResult parseResult)
+		private static async Task<int> RunScanReportUpdatePipelineAsync(ParseResult parseResult, CancellationToken cancellationToken)
 		{
 			var scanOptions = ScanOptions.FromParseResult(parseResult);
-			var scanResult = await ScanWorkflow.ExecuteAsync(scanOptions);
+			var scanResult = await ScanWorkflow.ExecuteAsync(scanOptions, cancellationToken);
 
 			var references = scanResult.References;
 
@@ -114,7 +132,8 @@ namespace NuGroom
 						parseResult.Config!,
 						references,
 						parseResult.PerProject,
-						parseResult.UpdateConfig);
+						parseResult.UpdateConfig,
+						cancellationToken);
 				}
 				else if (parseResult.UpdateConfig != null)
 				{
@@ -122,7 +141,8 @@ namespace NuGroom
 						parseResult.Config!,
 						references,
 						parseResult.UpdateConfig,
-						scanResult.RenovateOverrides);
+						scanResult.RenovateOverrides,
+						cancellationToken);
 				}
 			}
 
@@ -130,4 +150,3 @@ namespace NuGroom
 		}
 	}
 }
-

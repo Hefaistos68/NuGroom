@@ -148,4 +148,30 @@ Run without --dry-run (or set "DryRun": false) to apply changes.
 
 ---
 
+## Vulnerability-Only Scan Output
+
+When vulnerabilities are found (`--list-vulnerabilities`, exit code 1):
+
+```
+Found 3 vulnerable package reference(s):
+
+  Newtonsoft.Json (used: 12.0.3)
+    🚨 Severity: High [OSV] GHSA-5crp-9r3c-p9vr — Improper handling of exceptional conditions
+    🚨 Severity: High — https://github.com/advisories/GHSA-5crp-9r3c-p9vr
+    - MyRepository / src/MyApp/MyApp.csproj (12.0.3)
+    - MyRepository / src/MyLib/MyLib.csproj (12.0.3)
+
+  System.Text.Json (used: 6.0.0)
+    🚨 Severity: Critical [OSV] GHSA-hh2w-p6rv-4g7w — Denial of service via stack overflow
+    - MyRepository / src/MyApp/MyApp.csproj (6.0.0)
+```
+
+When no vulnerabilities are found (exit code 0):
+
+```
+No vulnerabilities found.
+```
+
+---
+
 > **See also:** [Features](features.md) · [Automated Updates](automated-updates.md)

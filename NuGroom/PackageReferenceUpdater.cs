@@ -1,9 +1,7 @@
+using System.Text.RegularExpressions;
 using NuGet.Versioning;
-
 using NuGroom.Configuration;
 using NuGroom.Nuget;
-
-using System.Text.RegularExpressions;
 
 namespace NuGroom
 {
@@ -154,7 +152,7 @@ namespace NuGroom
 				return null;
 			}
 
-			if (_sourcePackagesOnly && !pkgRef.NuGetInfo.SourceProjects.Any())
+			if (_sourcePackagesOnly && !(pkgRef.NuGetInfo.SourceProjects?.Any() ?? false))
 			{
 				if (skippedNoSource.Add(pkgRef.PackageName))
 				{
@@ -175,6 +173,19 @@ namespace NuGroom
 			}
 
 			var targetVersion = GetTargetVersion(pkgRef.Version, pkgRef.NuGetInfo.LatestVersion, pkgRef.NuGetInfo.AvailableVersions);
+
+			// Security bypass: when the current version is vulnerable and an unfiltered latest is available
+			// (i.e. the age filter restricted resolution), use the unfiltered latest to ensure security fixes
+			// are not delayed by the minimum age threshold (Renovate-compatible behavior).
+			if (targetVersion == null && pkgRef.NuGetInfo.IsVulnerable && !string.IsNullOrEmpty(pkgRef.NuGetInfo.UnfilteredLatestVersion))
+			{
+				targetVersion = GetTargetVersion(pkgRef.Version, pkgRef.NuGetInfo.UnfilteredLatestVersion, pkgRef.NuGetInfo.AvailableVersions);
+
+				if (targetVersion != null)
+				{
+					Logger.Debug($"Security bypass: {pkgRef.PackageName} {pkgRef.Version} is vulnerable, updating to {targetVersion} (bypassed MinAge filter)");
+				}
+			}
 
 			if (targetVersion == null)
 			{

@@ -165,6 +165,35 @@ steps:
       ADO_PAT: $(System.AccessToken)
 ```
 
+### Vulnerability Gate
+
+Use `--list-vulnerabilities` as a pipeline gate to fail the build when vulnerable packages are detected. The tool exits with code 1 if any vulnerabilities are found.
+
+```yaml
+steps:
+  - task: UseDotNet@2
+    inputs:
+      packageType: 'sdk'
+      version: '10.x'
+
+  - script: dotnet tool install --global NuGroom
+    displayName: 'Install NuGroom'
+
+  - script: |
+      nugroom --config settings.json \
+        --list-vulnerabilities \
+        --export-vulnerabilities $(Build.ArtifactStagingDirectory)/vulnerabilities.json
+    displayName: 'Check for vulnerabilities'
+    env:
+      ADO_PAT: $(System.AccessToken)
+
+  - task: PublishBuildArtifacts@1
+    condition: failed()
+    inputs:
+      pathToPublish: '$(Build.ArtifactStagingDirectory)'
+      artifactName: 'vulnerability-report'
+```
+
 ---
 
 ## Configuration with Environment Variables

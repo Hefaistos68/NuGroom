@@ -1,8 +1,7 @@
+using System.Text;
 using NuGroom.ADO;
 using NuGroom.Configuration;
 using NuGroom.Nuget;
-
-using System.Text;
 
 namespace NuGroom.Workflows
 {
@@ -23,7 +22,8 @@ namespace NuGroom.Workflows
 			AzureDevOpsConfig config,
 			List<PackageReferenceExtractor.PackageReference> references,
 			UpdateConfig updateConfig,
-			Dictionary<string, RenovateOverrides> renovateOverrides)
+			Dictionary<string, RenovateOverrides> renovateOverrides,
+			CancellationToken cancellationToken = default)
 		{
 			if (!updateConfig.IsRequested)
 			{
@@ -50,6 +50,8 @@ namespace NuGroom.Workflows
 
 			foreach (var plan in plans)
 			{
+				cancellationToken.ThrowIfCancellationRequested();
+
 				if (!repoLookup.TryGetValue(plan.RepositoryName, out var repository))
 				{
 					ConsoleWriter.Out.Yellow().WriteLine($"Warning: Repository '{plan.RepositoryName}' not found, skipping updates.").ResetColor();
@@ -60,7 +62,7 @@ namespace NuGroom.Workflows
 
 				try
 				{
-					await ApplyRepositoryUpdatesAsync(client, repository, plan, updateConfig, repoRenovate);
+					await ApplyRepositoryUpdatesAsync(client, repository, plan, updateConfig, repoRenovate, cancellationToken);
 				}
 				catch (Exception ex)
 				{
@@ -78,7 +80,8 @@ namespace NuGroom.Workflows
 			Microsoft.TeamFoundation.SourceControl.WebApi.GitRepository repository,
 			RepositoryUpdatePlan plan,
 			UpdateConfig updateConfig,
-			RenovateOverrides? renovateOverrides)
+			RenovateOverrides? renovateOverrides,
+			CancellationToken cancellationToken = default)
 		{
 			ConsoleWriter.Out.WriteLine($"\nProcessing updates for repository: {plan.RepositoryName}");
 
@@ -165,6 +168,8 @@ namespace NuGroom.Workflows
 
 			foreach (var fileUpdate in plan.FileUpdates)
 			{
+				cancellationToken.ThrowIfCancellationRequested();
+
 				try
 				{
 					var currentContent = await client.GetFileContentFromBranchAsync(

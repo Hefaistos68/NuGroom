@@ -16,51 +16,65 @@ namespace NuGroom
 		// ── Color setters ───────────────────────────────────────────────
 
 		/// <summary>Sets the foreground color to <see cref="ConsoleColor.Red"/>.</summary>
-		public ConsoleWriter Red() { Console.ForegroundColor = ConsoleColor.Red; return this; }
+		public ConsoleWriter Red()
+		{ Console.ForegroundColor = ConsoleColor.Red; return this; }
 
 		/// <summary>Sets the foreground color to <see cref="ConsoleColor.Green"/>.</summary>
-		public ConsoleWriter Green() { Console.ForegroundColor = ConsoleColor.Green; return this; }
+		public ConsoleWriter Green()
+		{ Console.ForegroundColor = ConsoleColor.Green; return this; }
 
 		/// <summary>Sets the foreground color to <see cref="ConsoleColor.Yellow"/>.</summary>
-		public ConsoleWriter Yellow() { Console.ForegroundColor = ConsoleColor.Yellow; return this; }
+		public ConsoleWriter Yellow()
+		{ Console.ForegroundColor = ConsoleColor.Yellow; return this; }
 
 		/// <summary>Sets the foreground color to <see cref="ConsoleColor.Cyan"/>.</summary>
-		public ConsoleWriter Cyan() { Console.ForegroundColor = ConsoleColor.Cyan; return this; }
+		public ConsoleWriter Cyan()
+		{ Console.ForegroundColor = ConsoleColor.Cyan; return this; }
 
 		/// <summary>Sets the foreground color to <see cref="ConsoleColor.Gray"/>.</summary>
-		public ConsoleWriter Gray() { Console.ForegroundColor = ConsoleColor.Gray; return this; }
+		public ConsoleWriter Gray()
+		{ Console.ForegroundColor = ConsoleColor.Gray; return this; }
 
 		/// <summary>Sets the foreground color to <see cref="ConsoleColor.DarkGray"/>.</summary>
-		public ConsoleWriter DarkGray() { Console.ForegroundColor = ConsoleColor.DarkGray; return this; }
+		public ConsoleWriter DarkGray()
+		{ Console.ForegroundColor = ConsoleColor.DarkGray; return this; }
 
 		/// <summary>Sets the foreground color to <see cref="ConsoleColor.White"/>.</summary>
-		public ConsoleWriter White() { Console.ForegroundColor = ConsoleColor.White; return this; }
+		public ConsoleWriter White()
+		{ Console.ForegroundColor = ConsoleColor.White; return this; }
 
 		/// <summary>Sets the foreground color to <see cref="ConsoleColor.DarkRed"/>.</summary>
-		public ConsoleWriter DarkRed() { Console.ForegroundColor = ConsoleColor.DarkRed; return this; }
+		public ConsoleWriter DarkRed()
+		{ Console.ForegroundColor = ConsoleColor.DarkRed; return this; }
 
 		/// <summary>Sets the foreground color to <see cref="ConsoleColor.DarkYellow"/>.</summary>
-		public ConsoleWriter DarkYellow() { Console.ForegroundColor = ConsoleColor.DarkYellow; return this; }
+		public ConsoleWriter DarkYellow()
+		{ Console.ForegroundColor = ConsoleColor.DarkYellow; return this; }
 
 		/// <summary>Sets the foreground color to the specified <see cref="ConsoleColor"/>.</summary>
 		/// <param name="color">The color to apply.</param>
-		public ConsoleWriter Color(ConsoleColor color) { Console.ForegroundColor = color; return this; }
+		public ConsoleWriter Color(ConsoleColor color)
+		{ Console.ForegroundColor = color; return this; }
 
 		/// <summary>Resets the foreground color to its default.</summary>
-		public ConsoleWriter ResetColor() { Console.ResetColor(); return this; }
+		public ConsoleWriter ResetColor()
+		{ Console.ResetColor(); return this; }
 
 		// ── Write operations ────────────────────────────────────────────
 
 		/// <summary>Writes <paramref name="text"/> to the console without a trailing newline.</summary>
 		/// <param name="text">The text to write.</param>
-		public ConsoleWriter Write(string text) { Console.Write(text); return this; }
+		public ConsoleWriter Write(string text)
+		{ Console.Write(text); return this; }
 
 		/// <summary>Writes <paramref name="text"/> followed by a newline to the console.</summary>
 		/// <param name="text">The text to write.</param>
-		public ConsoleWriter WriteLine(string text) { Console.WriteLine(text); return this; }
+		public ConsoleWriter WriteLine(string text)
+		{ Console.WriteLine(text); return this; }
 
 		/// <summary>Writes a blank line to the console.</summary>
-		public ConsoleWriter WriteLine() { Console.WriteLine(); return this; }
+		public ConsoleWriter WriteLine()
+		{ Console.WriteLine(); return this; }
 
 		// ── Convenience shortcuts ───────────────────────────────────────
 

@@ -10,6 +10,7 @@ A command-line tool that connects to Azure DevOps, searches all repositories for
 - **Local File Scanning** — scans local files and folders with `--paths`, no Azure DevOps required
 - **NuGet Resolution** — resolves package metadata from multiple feeds with PAT authentication
 - **Vulnerability Scanning** — checks packages against NuGet feed advisories and the OSV.dev database with local caching
+- **Vulnerability-Only Scan** — `--list-vulnerabilities` scans for vulnerabilities and reports only if any are found (CI/CD gate compatible)
 - **Central Package Management** — automatic CPM detection, updates, and migration (`--migrate-to-cpm`)
 - **Automated Updates** — creates feature branches and pull requests for outdated packages, or updates local files directly
 - **Package Sync** — force a specific package to an exact version across repositories or local files
@@ -58,6 +59,12 @@ nugroom --paths ./src --migrate-to-cpm
 
 # Scan only web projects, excluding test projects
 nugroom --paths ./src --include-project ".*\.Web\.csproj$" --exclude-project ".*\.Tests\.csproj$"
+
+# Scan local files for vulnerabilities only (exits with code 1 if any found)
+nugroom --paths ./src --list-vulnerabilities
+
+# Scan Azure DevOps repos for vulnerabilities only
+nugroom --config settings.json --list-vulnerabilities
 ```
 
 ### Prerequisites

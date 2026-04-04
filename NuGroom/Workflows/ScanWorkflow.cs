@@ -3,7 +3,6 @@ using Microsoft.TeamFoundation.SourceControl.WebApi;
 using NuGroom.ADO;
 using NuGroom.Configuration;
 using NuGroom.Nuget;
-using NuGroom.Vulnerability;
 
 namespace NuGroom.Workflows
 {
@@ -11,19 +10,68 @@ namespace NuGroom.Workflows
 	/// Options that control a repository scan, consolidated from parsed CLI arguments.
 	/// Replaces the long parameter list previously passed to the scan method.
 	/// </summary>
-	internal sealed record ScanOptions(
-		AzureDevOpsConfig Config,
-		PackageReferenceExtractor.ExclusionList ExclusionList,
-		bool ResolveNuGet,
-		bool ShowDetailedInfo,
-		List<Feed> Feeds,
-		List<FeedAuth> FeedAuth,
-		VersionWarningConfig? VersionWarningConfig,
-		bool IgnoreRenovate,
-		List<PinnedPackage>? PinnedPackages = null,
-		bool IncludePackagesConfig = false,
-		VulnerabilityConfig? VulnerabilityConfig = null)
+ internal sealed record ScanOptions
 	{
+	   /// <summary>
+		/// Gets the Azure DevOps configuration used for the scan.
+		/// </summary>
+		public required AzureDevOpsConfig Config { get; init; }
+
+		/// <summary>
+		/// Gets the package exclusion configuration applied during extraction.
+		/// </summary>
+		public required PackageReferenceExtractor.ExclusionList ExclusionList { get; init; }
+
+		/// <summary>
+		/// Gets a value indicating whether NuGet metadata should be resolved.
+		/// </summary>
+		public required bool ResolveNuGet { get; init; }
+
+		/// <summary>
+		/// Gets a value indicating whether detailed package information should be shown.
+		/// </summary>
+		public required bool ShowDetailedInfo { get; init; }
+
+		/// <summary>
+		/// Gets the configured NuGet feeds used for package resolution.
+		/// </summary>
+		public required List<Feed> Feeds { get; init; }
+
+		/// <summary>
+		/// Gets the configured feed authentication entries.
+		/// </summary>
+		public required List<FeedAuth> FeedAuth { get; init; }
+
+		/// <summary>
+		/// Gets the version warning configuration, if any.
+		/// </summary>
+		public VersionWarningConfig? VersionWarningConfig { get; init; }
+
+		/// <summary>
+		/// Gets a value indicating whether Renovate configuration should be ignored.
+		/// </summary>
+		public required bool IgnoreRenovate { get; init; }
+
+		/// <summary>
+		/// Gets the pinned packages configuration, if any.
+		/// </summary>
+		public List<PinnedPackage>? PinnedPackages { get; init; }
+
+		/// <summary>
+		/// Gets a value indicating whether <c>packages.config</c> files should be included.
+		/// </summary>
+		public bool IncludePackagesConfig { get; init; }
+
+		/// <summary>
+		/// Gets the vulnerability scanning configuration, if any.
+		/// </summary>
+		public VulnerabilityConfig? VulnerabilityConfig { get; init; }
+
+		/// <summary>
+		/// Gets the minimum package age in days required before considering updates.
+		/// </summary>
+		public int? MinAgeDays { get; init; }
+
 		/// <summary>
 		/// Creates a <see cref="ScanOptions"/> from a validated <see cref="ParseResult"/>.
 		/// </summary>
@@ -33,24 +81,28 @@ namespace NuGroom.Workflows
 		{
 			ArgumentNullException.ThrowIfNull(result.Config);
 
-			return new ScanOptions(
-				result.Config,
-				result.ExclusionList,
-				result.ResolveNuGet,
-				result.ShowDetailedInfo,
-				result.Feeds,
-				result.FeedAuth,
-				result.VersionWarningConfig,
-				result.IgnoreRenovate,
-				result.UpdateConfig?.PinnedPackages,
-				result.IncludePackagesConfig,
-				result.VulnerabilityConfig);
+		 return new ScanOptions
+			{
+				Config                = result.Config,
+				ExclusionList         = result.ExclusionList,
+				ResolveNuGet          = result.ResolveNuGet,
+				ShowDetailedInfo      = result.ShowDetailedInfo,
+				Feeds                 = result.Feeds,
+				FeedAuth              = result.FeedAuth,
+				VersionWarningConfig  = result.VersionWarningConfig,
+				IgnoreRenovate        = result.IgnoreRenovate,
+				PinnedPackages        = result.UpdateConfig?.PinnedPackages,
+				IncludePackagesConfig = result.IncludePackagesConfig,
+				VulnerabilityConfig   = result.VulnerabilityConfig,
+				MinAgeDays            = result.MinAgeDays
+			};
 		}
 
 		/// <summary>
 		/// Returns a lookup of pinned package names to their pinned versions.
 		/// A null value means the package is pinned at whatever version is currently used.
 		/// </summary>
+	 /// <returns>A case-insensitive lookup of package names to pinned versions.</returns>
 		public Dictionary<string, string?> GetPinnedPackageLookup()
 		{
 			if (PinnedPackages == null || PinnedPackages.Count == 0)
@@ -71,9 +123,18 @@ namespace NuGroom.Workflows
 	/// <summary>
 	/// Result of scanning repositories, including package references and per-repository Renovate overrides
 	/// </summary>
-	internal sealed record ScanResult(
-		List<PackageReferenceExtractor.PackageReference> References,
-		Dictionary<string, RenovateOverrides> RenovateOverrides);
+  internal sealed record ScanResult
+	{
+		/// <summary>
+		/// Gets the package references discovered during the scan.
+		/// </summary>
+		public required List<PackageReferenceExtractor.PackageReference> References { get; init; }
+
+		/// <summary>
+		/// Gets the per-repository Renovate overrides discovered during the scan.
+		/// </summary>
+		public required Dictionary<string, RenovateOverrides> RenovateOverrides { get; init; }
+	}
 
 	/// <summary>
 	/// Scans Azure DevOps repositories for project files (.csproj, .vbproj, .fsproj), extracts package references,
@@ -86,14 +147,15 @@ namespace NuGroom.Workflows
 		/// resolve NuGet metadata, and print summary output.
 		/// </summary>
 		/// <param name="options">Consolidated scan options.</param>
+		/// <param name="cancellationToken">A token that can be used to cancel the scan operation.</param>
 		/// <returns>Scan result containing discovered package references and per-repository Renovate overrides.</returns>
-		public static async Task<ScanResult> ExecuteAsync(ScanOptions options)
+		public static async Task<ScanResult> ExecuteAsync(ScanOptions options, CancellationToken cancellationToken = default)
 		{
 			PrintScanHeader(options);
 
 			using var client = new AzureDevOpsClient(options.Config);
 			var extractor = new PackageReferenceExtractor(options.ExclusionList);
-			var nugetResolver = options.ResolveNuGet ? new NuGetPackageResolver(options.Feeds, options.FeedAuth) : null;
+			var nugetResolver = options.ResolveNuGet ? new NuGetPackageResolver(options.Feeds, options.FeedAuth, options.MinAgeDays) : null;
 			var context = new ScanContext();
 
 			try
@@ -106,13 +168,15 @@ namespace NuGroom.Workflows
 
 				foreach (var repository in repositories)
 				{
+					cancellationToken.ThrowIfCancellationRequested();
+
 					repoIndex++;
 					ConsoleWriter.Out.WriteLine($"[{repoIndex}/{repositories.Count}] Scanning repository: {repository.Name}");
-					await ScanRepositoryAsync(client, extractor, repository, context, options);
+					await ScanRepositoryAsync(client, extractor, repository, context, options, cancellationToken);
 					ConsoleWriter.Out.WriteLine();
 				}
 
-				var allPackageReferences = await EnrichWithNuGetInfoAsync(context.TempPackageReferences, nugetResolver, options);
+				var allPackageReferences = await ScanHelper.EnrichWithNuGetInfoAsync(context.TempPackageReferences, nugetResolver, options.ResolveNuGet, options.VulnerabilityConfig, cancellationToken);
 
 				var pinnedLookup = options.GetPinnedPackageLookup();
 				Logger.Debug($"Pinned lookup contains {pinnedLookup.Count} package(s): {string.Join(", ", pinnedLookup.Keys)}");
@@ -121,7 +185,11 @@ namespace NuGroom.Workflows
 				PackageReferenceExtractor.PrintPackageReferences(allPackageReferences, options.ExclusionList, options.ResolveNuGet, options.ShowDetailedInfo, pinnedLookup, options.VersionWarningConfig);
 				PackageReferenceExtractor.PrintPackageSummary(allPackageReferences, options.ResolveNuGet, options.ShowDetailedInfo, pinnedLookup, options.VersionWarningConfig);
 
-				return new ScanResult(allPackageReferences, context.RenovateOverrides);
+			 return new ScanResult
+				{
+					References        = allPackageReferences,
+					RenovateOverrides = context.RenovateOverrides
+				};
 			}
 			catch (Exception ex)
 			{
@@ -133,9 +201,16 @@ namespace NuGroom.Workflows
 		/// Scans a single repository: reads Renovate config, enumerates project files,
 		/// discovers CPM and packages.config files, and extracts package references.
 		/// </summary>
+	 /// <param name="client">The Azure DevOps client used to read repository content.</param>
+		/// <param name="extractor">The package reference extractor.</param>
+		/// <param name="repository">The repository to scan.</param>
+		/// <param name="context">The mutable scan context that accumulates results.</param>
+		/// <param name="options">The scan options controlling scan behavior.</param>
+		/// <param name="cancellationToken">A token that can be used to cancel the repository scan.</param>
 		private static async Task ScanRepositoryAsync(
 			AzureDevOpsClient client, PackageReferenceExtractor extractor,
-			GitRepository repository, ScanContext context, ScanOptions options)
+			GitRepository repository, ScanContext context, ScanOptions options,
+			CancellationToken cancellationToken = default)
 		{
 			// Check for Renovate configuration
 			var repoRenovate = await TryReadRenovateConfigAsync(client, repository, options, context.RenovateOverrides);
@@ -161,12 +236,14 @@ namespace NuGroom.Workflows
 
 				foreach (var projectFile in projectFiles)
 				{
+					cancellationToken.ThrowIfCancellationRequested();
+
 					try
 					{
 						var refs = await ProcessProjectFileAsync(client, extractor, repository, projectFile, repoRenovate);
 
 						// Merge CPM versions from the nearest Directory.Packages.props for this project
-						var cpmResult = FindNearestCpmResult(projectFile.Path, cpmLookup);
+						var cpmResult = ScanHelper.FindNearestCpmResult(projectFile.Path, cpmLookup, normalizeSeparator: true);
 
 						if (cpmResult != null && cpmResult.ManagePackageVersionsCentrally)
 						{
@@ -203,6 +280,10 @@ namespace NuGroom.Workflows
 		/// returning a list of parse results keyed by their directory path. This supports
 		/// repositories with multiple CPM files in different subtrees.
 		/// </summary>
+		/// <param name="client">The Azure DevOps client used to read CPM file contents.</param>
+		/// <param name="repository">The repository that contains the CPM files.</param>
+		/// <param name="managementFiles">The repository management files to inspect.</param>
+		/// <returns>A list of parsed CPM results keyed by file path.</returns>
 		private static async Task<List<CpmPackageExtractor.CpmParseResult>> BuildCpmLookupAsync(
 			AzureDevOpsClient client, GitRepository repository,
 			List<Microsoft.TeamFoundation.SourceControl.WebApi.GitItem> managementFiles)
@@ -251,77 +332,16 @@ namespace NuGroom.Workflows
 		}
 
 		/// <summary>
-		/// Finds the nearest <c>Directory.Packages.props</c> for a project file by walking
-		/// up the directory tree. MSBuild evaluates the closest ancestor, so this mirrors
-		/// that behavior.
-		/// </summary>
-		/// <param name="projectPath">Repository-relative path of the project file.</param>
-		/// <param name="cpmResults">All parsed CPM results with their file paths.</param>
-		/// <returns>The nearest matching <see cref="CpmPackageExtractor.CpmParseResult"/>, or <c>null</c> if none applies.</returns>
-		private static CpmPackageExtractor.CpmParseResult? FindNearestCpmResult(
-			string projectPath, List<CpmPackageExtractor.CpmParseResult> cpmResults)
-		{
-			if (cpmResults.Count == 0)
-			{
-				return null;
-			}
-
-			// Build a lookup of directory → CpmParseResult (normalized with forward slashes)
-			var dirLookup = new Dictionary<string, CpmPackageExtractor.CpmParseResult>(StringComparer.OrdinalIgnoreCase);
-
-			foreach (var cpm in cpmResults)
-			{
-				if (cpm.FilePath == null)
-				{
-					continue;
-				}
-
-				var dir = Path.GetDirectoryName(cpm.FilePath)?.Replace('\\', '/');
-
-				if (dir != null)
-				{
-					dirLookup[dir] = cpm;
-				}
-			}
-
-			// Walk up from the project's directory to find the nearest CPM file
-			var current = Path.GetDirectoryName(projectPath)?.Replace('\\', '/');
-
-			while (!string.IsNullOrEmpty(current))
-			{
-				if (dirLookup.TryGetValue(current, out var match))
-				{
-					return match;
-				}
-
-				var parent = Path.GetDirectoryName(current)?.Replace('\\', '/');
-
-				if (parent == current)
-				{
-					break;
-				}
-
-				current = parent;
-			}
-
-			// Check root (empty or "/" depending on how paths are represented)
-			if (dirLookup.TryGetValue("/", out var rootMatch))
-			{
-				return rootMatch;
-			}
-
-			if (dirLookup.TryGetValue("", out rootMatch))
-			{
-				return rootMatch;
-			}
-
-			return null;
-		}
-
-		/// <summary>
 		/// Processes all <c>packages.config</c> files found in the repository,
 		/// associating each with its co-located project file.
 		/// </summary>
+	 /// <param name="client">The Azure DevOps client used to read repository content.</param>
+		/// <param name="repository">The repository that contains the files.</param>
+		/// <param name="managementFiles">The repository management files to inspect.</param>
+		/// <param name="projectFilePaths">The project file paths used to find co-located projects.</param>
+		/// <param name="extractor">The package reference extractor.</param>
+		/// <param name="repoRenovate">The repository Renovate overrides, if available.</param>
+		/// <param name="context">The mutable scan context that accumulates results.</param>
 		private static async Task ProcessPackagesConfigFilesAsync(
 			AzureDevOpsClient client, GitRepository repository,
 			List<Microsoft.TeamFoundation.SourceControl.WebApi.GitItem> managementFiles,
@@ -384,6 +404,11 @@ namespace NuGroom.Workflows
 		/// <summary>
 		/// Attempts to read a Renovate configuration from the repository.
 		/// </summary>
+		/// <param name="client">The Azure DevOps client used to read repository content.</param>
+		/// <param name="repository">The repository to inspect.</param>
+		/// <param name="options">The scan options controlling Renovate handling.</param>
+		/// <param name="renovateOverrides">The lookup that stores per-repository Renovate overrides.</param>
+		/// <returns>The parsed Renovate overrides for the repository, or <see langword="null"/> when none are available.</returns>
 		private static async Task<RenovateOverrides?> TryReadRenovateConfigAsync(
 			AzureDevOpsClient client, GitRepository repository,
 			ScanOptions options, Dictionary<string, RenovateOverrides> renovateOverrides)
@@ -416,6 +441,12 @@ namespace NuGroom.Workflows
 		/// <summary>
 		/// Processes a single project file: reads content, extracts package references, and applies Renovate filtering.
 		/// </summary>
+	   /// <param name="client">The Azure DevOps client used to read repository content.</param>
+		/// <param name="extractor">The package reference extractor.</param>
+		/// <param name="repository">The repository that contains the project file.</param>
+		/// <param name="projectFile">The project file to process.</param>
+		/// <param name="repoRenovate">The repository Renovate overrides, if available.</param>
+		/// <returns>The extracted package references for the project file.</returns>
 		private static async Task<List<PackageReferenceExtractor.PackageReference>> ProcessProjectFileAsync(
 			AzureDevOpsClient client, PackageReferenceExtractor extractor,
 			GitRepository repository, GitItem projectFile, RenovateOverrides? repoRenovate)
@@ -442,6 +473,10 @@ namespace NuGroom.Workflows
 		/// <summary>
 		/// Filters package references by removing packages excluded via Renovate ignoreDeps or packageRules.
 		/// </summary>
+	   /// <param name="refs">The package references to filter.</param>
+		/// <param name="repoRenovate">The Renovate overrides that define excluded packages.</param>
+		/// <param name="filePath">The file path used for diagnostic logging.</param>
+		/// <returns>The filtered package references.</returns>
 		private static List<PackageReferenceExtractor.PackageReference> ApplyRenovateFiltering(
 			List<PackageReferenceExtractor.PackageReference> refs, RenovateOverrides repoRenovate, string filePath)
 		{
@@ -458,117 +493,30 @@ namespace NuGroom.Workflows
 		}
 
 		/// <summary>
-		/// Enriches package references with NuGet metadata when resolution is enabled.
-		/// </summary>
-		private static async Task<List<PackageReferenceExtractor.PackageReference>> EnrichWithNuGetInfoAsync(
-			List<PackageReferenceExtractor.PackageReference> tempReferences,
-			NuGetPackageResolver? nugetResolver, ScanOptions options)
-		{
-			if (!options.ResolveNuGet || nugetResolver == null || !tempReferences.Any())
-			{
-				return new List<PackageReferenceExtractor.PackageReference>(tempReferences);
-			}
-
-			ConsoleWriter.Out.WriteLine("Resolving NuGet package information and cross-referencing source projects...");
-			var uniquePackages = tempReferences.Select(pr => pr.PackageName).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-			var nugetInfos = await nugetResolver.ResolvePackagesAsync(uniquePackages, tempReferences);
-
-			// Enrich with external vulnerability databases (OSV.dev etc.)
-			var aggregator = BuildVulnerabilityAggregator(options.VulnerabilityConfig);
-
-			if (aggregator != null)
-			{
-				using (aggregator)
-				{
-					await aggregator.EnrichPackageInfosAsync(nugetInfos, tempReferences);
-				}
-			}
-
-			var result = new List<PackageReferenceExtractor.PackageReference>();
-
-			foreach (var packageRef in tempReferences)
-			{
-				if (nugetInfos.TryGetValue(packageRef.PackageName, out var nugetInfo))
-				{
-					result.Add(packageRef with { NuGetInfo = nugetInfo });
-				}
-				else
-				{
-					result.Add(packageRef);
-				}
-			}
-
-			return result;
-		}
-
-		/// <summary>
-		/// Builds a <see cref="VulnerabilityAggregator"/> from the current configuration.
-		/// Returns <c>null</c> when no external vulnerability sources are enabled.
-		/// </summary>
-		private static VulnerabilityAggregator? BuildVulnerabilityAggregator(VulnerabilityConfig? config)
-		{
-			config ??= new VulnerabilityConfig();
-
-			var sources = new List<IVulnerabilitySource>();
-
-			if (config.OsvEnabled)
-			{
-				HttpClient? httpClient = null;
-
-				if (string.IsNullOrWhiteSpace(config.OsvBaseUrl))
-				{
-					httpClient = new HttpClient();
-				}
-				else
-				{
-					if (Uri.TryCreate(config.OsvBaseUrl, UriKind.Absolute, out var baseUri))
-					{
-						httpClient = new HttpClient
-						{
-							BaseAddress = baseUri
-						};
-					}
-					else
-					{
-						Console.Error.WriteLine($"[Warning] OSV is enabled but OsvBaseUrl '{config.OsvBaseUrl}' is not a valid absolute URI. OSV will be disabled for this run.");
-					}
-				}
-
-				if (httpClient != null)
-				{
-					sources.Add(new OsvVulnerabilitySource(httpClient));
-				}
-			}
-
-			if (sources.Count == 0)
-			{
-				return null;
-			}
-
-			VulnerabilityCache? cache = null;
-
-			if (config.CacheEnabled)
-			{
-				var ttl = TimeSpan.FromHours(Math.Max(1, config.CacheTtlHours));
-				cache = new VulnerabilityCache(config.CachePath, ttl);
-			}
-
-			return new VulnerabilityAggregator(sources, cache);
-		}
-
-		/// <summary>
 		/// Mutable state accumulated during the repository scanning phase.
 		/// </summary>
 		private sealed class ScanContext
 		{
+		  /// <summary>
+			/// Gets or sets the total number of project files discovered across scanned repositories.
+			/// </summary>
 			public int TotalProjectFiles { get; set; }
+
+			/// <summary>
+			/// Gets the package references accumulated during the scan before enrichment.
+			/// </summary>
 			public List<PackageReferenceExtractor.PackageReference> TempPackageReferences { get; } = [];
+
+			/// <summary>
+			/// Gets the per-repository Renovate overrides discovered during the scan.
+			/// </summary>
 			public Dictionary<string, RenovateOverrides> RenovateOverrides { get; } = new(StringComparer.OrdinalIgnoreCase);
 		}
 
 		/// <summary>
 		/// Prints the scan configuration header to the console
 		/// </summary>
+	  /// <param name="options">The scan options to display.</param>
 		private static void PrintScanHeader(ScanOptions options)
 		{
 			var config = options.Config;
@@ -639,6 +587,7 @@ namespace NuGroom.Workflows
 		/// <summary>
 		/// Prints NuGet feed and authentication configuration to the console.
 		/// </summary>
+		/// <param name="options">The scan options containing feed configuration.</param>
 		private static void PrintNuGetFeedConfig(ScanOptions options)
 		{
 			if (options.Feeds?.Any() == true)
@@ -665,6 +614,7 @@ namespace NuGroom.Workflows
 		/// <summary>
 		/// Prints package exclusion configuration to the console.
 		/// </summary>
+	   /// <param name="exclusionList">The package exclusion configuration to display.</param>
 		private static void PrintPackageExclusionConfig(PackageReferenceExtractor.ExclusionList exclusionList)
 		{
 			ConsoleWriter.Out.WriteLine()
@@ -695,6 +645,7 @@ namespace NuGroom.Workflows
 		/// <summary>
 		/// Prints repository include/exclude configuration to the console.
 		/// </summary>
+		/// <param name="config">The Azure DevOps configuration to display.</param>
 		private static void PrintRepositoryConfig(AzureDevOpsConfig config)
 		{
 			ConsoleWriter.Out.WriteLine()
@@ -721,6 +672,11 @@ namespace NuGroom.Workflows
 		/// <summary>
 		/// Prints the scan summary statistics to the console
 		/// </summary>
+	   /// <param name="processedRepos">The number of repositories processed.</param>
+		/// <param name="totalProjectFiles">The total number of project files discovered.</param>
+		/// <param name="totalReferences">The total number of package references discovered.</param>
+		/// <param name="options">The scan options that controlled the scan.</param>
+		/// <param name="nugetResolver">The NuGet resolver used during the scan, if any.</param>
 		private static void PrintScanSummary(
 			int processedRepos,
 			int totalProjectFiles,

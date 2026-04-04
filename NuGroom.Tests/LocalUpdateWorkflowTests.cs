@@ -79,8 +79,8 @@ namespace NuGroom.Tests
 			var updateConfig = new UpdateConfig
 			{
 				IsRequested = true,
-				DryRun      = true,
-				Scope       = UpdateScope.Patch
+				DryRun = true,
+				Scope = UpdateScope.Patch
 			};
 
 			LocalUpdateWorkflow.Execute(references, updateConfig);
@@ -113,8 +113,8 @@ namespace NuGroom.Tests
 			var updateConfig = new UpdateConfig
 			{
 				IsRequested = true,
-				DryRun      = false,
-				Scope       = UpdateScope.Patch
+				DryRun = false,
+				Scope = UpdateScope.Patch
 			};
 
 			LocalUpdateWorkflow.Execute(references, updateConfig);
@@ -147,8 +147,8 @@ namespace NuGroom.Tests
 			var updateConfig = new UpdateConfig
 			{
 				IsRequested = false,
-				DryRun      = false,
-				Scope       = UpdateScope.Patch
+				DryRun = false,
+				Scope = UpdateScope.Patch
 			};
 
 			LocalUpdateWorkflow.Execute(references, updateConfig);
@@ -183,8 +183,8 @@ namespace NuGroom.Tests
 			var updateConfig = new UpdateConfig
 			{
 				IsRequested = true,
-				DryRun      = false,
-				Scope       = UpdateScope.Minor
+				DryRun = false,
+				Scope = UpdateScope.Minor
 			};
 
 			LocalUpdateWorkflow.Execute(references, updateConfig);
@@ -220,8 +220,8 @@ namespace NuGroom.Tests
 			var updateConfig = new UpdateConfig
 			{
 				IsRequested = true,
-				DryRun      = false,
-				Scope       = UpdateScope.Minor
+				DryRun = false,
+				Scope = UpdateScope.Minor
 			};
 
 			LocalUpdateWorkflow.Execute(references, updateConfig);

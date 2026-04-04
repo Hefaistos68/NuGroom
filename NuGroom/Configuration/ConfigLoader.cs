@@ -41,15 +41,15 @@ namespace NuGroom.Configuration
 		/// </summary>
 		public ApplyConfigContext()
 		{
-			Feeds = new List<Feed>();
-			ExcludePrefixes = new List<string>();
-			ExcludePackages = new List<string>();
-			ExcludePatterns = new List<string>();
-			FeedAuth = new List<FeedAuth>();
+			Feeds                 = new List<Feed>();
+			ExcludePrefixes       = new List<string>();
+			ExcludePackages       = new List<string>();
+			ExcludePatterns       = new List<string>();
+			FeedAuth              = new List<FeedAuth>();
 			ExcludeCsprojPatterns = new List<string>();
 			IncludeCsprojPatterns = new List<string>();
-			ExcludeRepositories = new List<string>();
-			IncludeRepositories = new List<string>();
+			ExcludeRepositories   = new List<string>();
+			IncludeRepositories   = new List<string>();
 		}
 
 		/// <summary>Target Azure DevOps organization.</summary>
@@ -141,6 +141,9 @@ namespace NuGroom.Configuration
 
 		/// <summary>Vulnerability database configuration.</summary>
 		public VulnerabilityConfig? VulnerabilityConfig { get; set; }
+
+		/// <summary>Minimum package age in days for version resolution.</summary>
+		public int? MinAgeDays { get; set; }
 	}
 
 	/// <summary>
@@ -306,6 +309,12 @@ namespace NuGroom.Configuration
 		/// When set, <see cref="Organization"/> and <see cref="Token"/> are not required.
 		/// </summary>
 		public List<string>? Paths { get; set; }
+
+		/// <summary>
+		/// Minimum age in days a NuGet package version must have before it is considered for updates.
+		/// Versions published more recently than this threshold are skipped.
+		/// </summary>
+		public int? MinAgeDays { get; set; }
 	}
 
 	/// <summary>
@@ -611,6 +620,11 @@ namespace NuGroom.Configuration
 			if (config.Vulnerability != null && context.VulnerabilityConfig == null)
 			{
 				context.VulnerabilityConfig = config.Vulnerability;
+			}
+
+			if (config.MinAgeDays.HasValue && !context.MinAgeDays.HasValue)
+			{
+				context.MinAgeDays = config.MinAgeDays.Value;
 			}
 		}
 	}

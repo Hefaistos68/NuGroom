@@ -1,8 +1,7 @@
+using System.Text;
 using NuGroom.ADO;
 using NuGroom.Configuration;
 using NuGroom.Nuget;
-
-using System.Text;
 
 namespace NuGroom.Workflows
 {
@@ -21,13 +20,16 @@ namespace NuGroom.Workflows
 		/// <param name="feeds">NuGet feeds used for version resolution.</param>
 		/// <param name="feedAuth">Feed authentication entries.</param>
 		/// <param name="ignoreRenovate">Whether to skip reading Renovate configuration files from repositories.</param>
+		/// <param name="minAgeDays">Minimum age in days a package version must have before it is considered.</param>
 		public static async Task ExecuteAsync(
 			AzureDevOpsConfig config,
 			SyncConfig syncConfig,
 			UpdateConfig? updateConfig,
 			List<Feed> feeds,
 			List<FeedAuth> feedAuth,
-			bool ignoreRenovate)
+			bool ignoreRenovate,
+			int? minAgeDays = null,
+			CancellationToken cancellationToken = default)
 		{
 			var effectiveUpdateConfig = updateConfig ?? new UpdateConfig { DryRun = false };
 			effectiveUpdateConfig.ValidateReviewers();
@@ -38,8 +40,8 @@ namespace NuGroom.Workflows
 			if (string.IsNullOrWhiteSpace(targetVersion))
 			{
 				ConsoleWriter.Out.WriteLine($"Resolving latest version for {syncConfig.PackageName}...");
-				var resolver = new NuGetPackageResolver(feeds, feedAuth);
-				var packageInfo = await resolver.ResolvePackageAsync(syncConfig.PackageName);
+				var resolver = new NuGetPackageResolver(feeds, feedAuth, minAgeDays);
+				var packageInfo = await resolver.ResolvePackageAsync(syncConfig.PackageName, cancellationToken);
 
 				if (string.IsNullOrWhiteSpace(packageInfo.LatestVersion))
 				{
@@ -75,6 +77,8 @@ namespace NuGroom.Workflows
 
 			foreach (var repository in repositories)
 			{
+				cancellationToken.ThrowIfCancellationRequested();
+
 				try
 				{
 					// Resolve source branch
@@ -128,6 +132,8 @@ namespace NuGroom.Workflows
 
 					foreach (var projectFile in projectFiles)
 					{
+						cancellationToken.ThrowIfCancellationRequested();
+
 						try
 						{
 							var content = await client.GetFileContentFromBranchAsync(

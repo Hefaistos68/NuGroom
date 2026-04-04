@@ -15,7 +15,7 @@ namespace NuGroom.Workflows
 		/// </summary>
 		/// <param name="parseResult">Parse result containing sync options and feed settings.</param>
 		/// <param name="references">Scanned package references from local mode.</param>
-		public static async Task ExecuteAsync(ParseResult parseResult, List<PackageReferenceExtractor.PackageReference> references)
+		public static async Task ExecuteAsync(ParseResult parseResult, List<PackageReferenceExtractor.PackageReference> references, CancellationToken cancellationToken = default)
 		{
 			ArgumentNullException.ThrowIfNull(parseResult);
 			ArgumentNullException.ThrowIfNull(references);
@@ -26,11 +26,13 @@ namespace NuGroom.Workflows
 			}
 
 			var effectiveUpdateConfig = UpdateConfig.GetEffective(parseResult.UpdateConfig);
-			var resolver = new NuGetPackageResolver(parseResult.Feeds, parseResult.FeedAuth);
+			var resolver = new NuGetPackageResolver(parseResult.Feeds, parseResult.FeedAuth, parseResult.MinAgeDays);
 
 			foreach (var syncConfig in parseResult.SyncConfigs)
 			{
-				var targetVersion = await ResolveTargetVersionAsync(syncConfig, resolver);
+				cancellationToken.ThrowIfCancellationRequested();
+
+				var targetVersion = await ResolveTargetVersionAsync(syncConfig, resolver, cancellationToken);
 
 				if (string.IsNullOrWhiteSpace(targetVersion))
 				{
@@ -106,7 +108,7 @@ namespace NuGroom.Workflows
 		/// <param name="syncConfig">Sync configuration containing the package name and optional target version.</param>
 		/// <param name="resolver">NuGet resolver used to look up the latest version.</param>
 		/// <returns>The resolved target version, or <c>null</c> if resolution failed.</returns>
-		private static async Task<string?> ResolveTargetVersionAsync(SyncConfig syncConfig, NuGetPackageResolver resolver)
+		private static async Task<string?> ResolveTargetVersionAsync(SyncConfig syncConfig, NuGetPackageResolver resolver, CancellationToken cancellationToken = default)
 		{
 			if (!string.IsNullOrWhiteSpace(syncConfig.TargetVersion))
 			{
@@ -114,7 +116,7 @@ namespace NuGroom.Workflows
 			}
 
 			ConsoleWriter.Out.WriteLine($"Resolving latest version for {syncConfig.PackageName}...");
-			var packageInfo = await resolver.ResolvePackageAsync(syncConfig.PackageName);
+			var packageInfo = await resolver.ResolvePackageAsync(syncConfig.PackageName, cancellationToken);
 
 			if (string.IsNullOrWhiteSpace(packageInfo.LatestVersion))
 			{

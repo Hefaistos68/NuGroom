@@ -5,8 +5,6 @@ using NuGet.Protocol.Core.Types;
 
 using NuGroom.Nuget;
 
-using NUnit.Framework;
-
 using Shouldly;
 
 namespace NuGroom.Tests.Nuget

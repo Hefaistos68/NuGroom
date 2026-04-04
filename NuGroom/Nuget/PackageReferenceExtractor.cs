@@ -37,6 +37,12 @@ namespace NuGroom.Nuget
 		/// </summary>
 		public static readonly string[] DefaultExclusionPrefixes = [];
 
+		/// <summary>
+		/// Represents the date format string used for publishing dates, following the pattern "yyyy-MM-dd".
+		/// </summary>
+		/// <remarks>Use this format string to ensure dates are consistently represented in a four-digit year,
+		/// two-digit month, and two-digit day format. This is commonly used for ISO 8601 date representations without time
+		/// information.</remarks>
 		private const string PublishedDateFormat = "yyyy-MM-dd";
 
 		/// <summary>
@@ -1093,8 +1099,8 @@ namespace NuGroom.Nuget
 				var color = v switch
 				{
 					_ when v.Contains("Critical") => ConsoleColor.Red,
-					_ when v.Contains("High")     => ConsoleColor.DarkRed,
-					_ when v.Contains("Moderate")  => ConsoleColor.Yellow,
+					_ when v.Contains("High") => ConsoleColor.DarkRed,
+					_ when v.Contains("Moderate") => ConsoleColor.Yellow,
 					_ => ConsoleColor.Gray
 				};
 
@@ -1115,7 +1121,6 @@ namespace NuGroom.Nuget
 			}
 
 			string? publishedText = nugetInfo.Published?.ToString(PublishedDateFormat);
-
 
 			if (publishedText != null)
 			{
@@ -1169,9 +1174,12 @@ namespace NuGroom.Nuget
 		/// </summary>
 		private static void PrintSourceProjectDetails(NuGetPackageResolver.PackageInfo nugetInfo)
 		{
-			var topMatch = nugetInfo.SourceProjects.First();
-			var confidencePercentage = (int)(topMatch.MatchConfidence * 100);
-			ConsoleWriter.Out.WriteLineColored(ConsoleColor.Green, $"  \U0001F50D Source: {topMatch.ProjectName} in {topMatch.RepositoryName} ({confidencePercentage}% match)");
+			if (nugetInfo.SourceProjects != null)
+			{
+				var topMatch = nugetInfo.SourceProjects.First();
+				var confidencePercentage = (int)(topMatch.MatchConfidence * 100);
+				ConsoleWriter.Out.WriteLineColored(ConsoleColor.Green, $"  \U0001F50D Source: {topMatch.ProjectName} in {topMatch.RepositoryName} ({confidencePercentage}% match)");
+			}
 		}
 
 		/// <summary>

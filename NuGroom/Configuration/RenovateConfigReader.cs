@@ -1,7 +1,6 @@
-using NuGroom.ADO;
-
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using NuGroom.ADO;
 
 namespace NuGroom.Configuration
 {
@@ -86,8 +85,8 @@ namespace NuGroom.Configuration
 		private static readonly JsonSerializerOptions JsonOptions = new()
 		{
 			PropertyNameCaseInsensitive = true,
-			ReadCommentHandling         = JsonCommentHandling.Skip,
-			AllowTrailingCommas         = true
+			ReadCommentHandling = JsonCommentHandling.Skip,
+			AllowTrailingCommas = true
 		};
 
 		/// <summary>

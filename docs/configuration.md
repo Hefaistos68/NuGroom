@@ -45,6 +45,7 @@ NuGroom supports a JSON configuration file for all settings. Use `--config setti
       }
     ]
   },
+  "MinAgeDays": 30,
   "ExcludePrefixes": ["Microsoft.", "System."],
   "ExcludePackages": [],
   "ExcludePatterns": [],
@@ -139,6 +140,7 @@ NuGroom supports a JSON configuration file for all settings. Use `--config setti
 | `ExportSbom` | string | SPDX 3.0.0 SBOM export path (always JSON-LD) | No |
 | `ExportVulnerabilities` | string | Standalone vulnerability report export path | No |
 | `IgnoreRenovate` | bool | Skip reading `renovate.json` from repositories | No (default: false) |
+| `MinAgeDays` | int | Minimum age in days a package version must have before it is considered. Versions published more recently are skipped during resolution. | No |
 | `IncludePackagesConfig` | bool | Also scan legacy `packages.config` files | No (default: false) |
 | `Vulnerability` | VulnerabilityConfig | Vulnerability database configuration | No (OSV enabled by default) |
 

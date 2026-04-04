@@ -1,4 +1,3 @@
-using NuGroom;
 using NuGroom.ADO;
 
 using Shouldly;
@@ -13,7 +12,7 @@ namespace NuGroom.Tests
 		{
 			var config = new AzureDevOpsConfig
 			{
-				OrganizationUrl     = "https://dev.azure.com/testorg",
+				OrganizationUrl = "https://dev.azure.com/testorg",
 				PersonalAccessToken = "test-token"
 			};
 
@@ -26,7 +25,7 @@ namespace NuGroom.Tests
 		{
 			var config = new AzureDevOpsConfig
 			{
-				OrganizationUrl     = "https://dev.azure.com/testorg",
+				OrganizationUrl = "https://dev.azure.com/testorg",
 				PersonalAccessToken = "test-token",
 				ExcludeRepositories = new List<string> { "Legacy-.*", "Test-.*" }
 			};
@@ -39,7 +38,7 @@ namespace NuGroom.Tests
 		{
 			var config = new AzureDevOpsConfig
 			{
-				OrganizationUrl     = "",
+				OrganizationUrl = "",
 				PersonalAccessToken = "test-token"
 			};
 
@@ -51,7 +50,7 @@ namespace NuGroom.Tests
 		{
 			var config = new AzureDevOpsConfig
 			{
-				OrganizationUrl     = "https://dev.azure.com/testorg",
+				OrganizationUrl = "https://dev.azure.com/testorg",
 				PersonalAccessToken = ""
 			};
 
@@ -63,7 +62,7 @@ namespace NuGroom.Tests
 		{
 			var config = new AzureDevOpsConfig
 			{
-				OrganizationUrl     = "not-a-url",
+				OrganizationUrl = "not-a-url",
 				PersonalAccessToken = "test-token"
 			};
 
@@ -75,9 +74,9 @@ namespace NuGroom.Tests
 		{
 			var config = new AzureDevOpsConfig
 			{
-				OrganizationUrl     = "https://dev.azure.com/testorg",
+				OrganizationUrl = "https://dev.azure.com/testorg",
 				PersonalAccessToken = "test-token",
-				MaxRepositories     = 0
+				MaxRepositories = 0
 			};
 
 			Should.Throw<ArgumentException>(() => config.Validate());
@@ -88,7 +87,7 @@ namespace NuGroom.Tests
 		{
 			var config = new AzureDevOpsConfig
 			{
-				OrganizationUrl     = "https://dev.azure.com/testorg",
+				OrganizationUrl = "https://dev.azure.com/testorg",
 				PersonalAccessToken = "test-token"
 			};
 

@@ -29,7 +29,8 @@ namespace NuGroom.Workflows
 			AzureDevOpsConfig config,
 			List<PackageReferenceExtractor.PackageReference> references,
 			bool perProject,
-			UpdateConfig? updateConfig)
+			UpdateConfig? updateConfig,
+			CancellationToken cancellationToken = default)
 		{
 			ArgumentNullException.ThrowIfNull(config);
 			ArgumentNullException.ThrowIfNull(references);
@@ -59,6 +60,8 @@ namespace NuGroom.Workflows
 
 			foreach (var repoGroup in repoGroups)
 			{
+				cancellationToken.ThrowIfCancellationRequested();
+
 				var repoName = repoGroup.Key;
 
 				if (!repoLookup.TryGetValue(repoName, out var repository))
@@ -69,7 +72,7 @@ namespace NuGroom.Workflows
 
 				try
 				{
-					await MigrateRepositoryAsync(client, repository, perProject, isDryRun, updateConfig);
+					await MigrateRepositoryAsync(client, repository, perProject, isDryRun, updateConfig, cancellationToken);
 				}
 				catch (Exception ex)
 				{
@@ -86,12 +89,13 @@ namespace NuGroom.Workflows
 			Microsoft.TeamFoundation.SourceControl.WebApi.GitRepository repository,
 			bool perProject,
 			bool isDryRun,
-			UpdateConfig? updateConfig)
+			UpdateConfig? updateConfig,
+			CancellationToken cancellationToken = default)
 		{
 			ConsoleWriter.Out.WriteLine($"\nMigrating repository '{repository.Name}' to Central Package Management...");
 
 			// Resolve source branch
-			var sourceBranch = await ResolveSourceBranchAsync(client, repository, updateConfig);
+			var sourceBranch = await ResolveSourceBranchAsync(client, repository, updateConfig, cancellationToken);
 
 			if (sourceBranch == null)
 			{
@@ -106,6 +110,8 @@ namespace NuGroom.Workflows
 
 			foreach (var projectFile in projectFiles)
 			{
+				cancellationToken.ThrowIfCancellationRequested();
+
 				try
 				{
 					var content = await client.GetFileContentFromBranchAsync(repository, projectFile.Path, sourceBranch.Value.RefName);
@@ -177,7 +183,7 @@ namespace NuGroom.Workflows
 				return;
 			}
 
-			var targetBranch = await ResolveTargetBranchAsync(client, repository, updateConfig);
+			var targetBranch = await ResolveTargetBranchAsync(client, repository, updateConfig, cancellationToken);
 
 			if (targetBranch == null)
 			{
@@ -228,8 +234,11 @@ namespace NuGroom.Workflows
 		private static async Task<(string RefName, string ObjectId)?> ResolveSourceBranchAsync(
 			AzureDevOpsClient client,
 			Microsoft.TeamFoundation.SourceControl.WebApi.GitRepository repository,
-			UpdateConfig? updateConfig)
+			UpdateConfig? updateConfig,
+			CancellationToken cancellationToken = default)
 		{
+			cancellationToken.ThrowIfCancellationRequested();
+
 			var sourcePattern = updateConfig?.SourceBranchPattern ?? updateConfig?.TargetBranchPattern;
 
 			if (!string.IsNullOrEmpty(sourcePattern))
@@ -260,8 +269,11 @@ namespace NuGroom.Workflows
 		private static async Task<(string RefName, string ObjectId)?> ResolveTargetBranchAsync(
 			AzureDevOpsClient client,
 			Microsoft.TeamFoundation.SourceControl.WebApi.GitRepository repository,
-			UpdateConfig? updateConfig)
+			UpdateConfig? updateConfig,
+			CancellationToken cancellationToken = default)
 		{
+			cancellationToken.ThrowIfCancellationRequested();
+
 			if (!string.IsNullOrEmpty(updateConfig?.TargetBranchPattern))
 			{
 				var branch = await client.FindLatestBranchAsync(repository, updateConfig.TargetBranchPattern);

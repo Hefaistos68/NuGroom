@@ -1,9 +1,8 @@
-using NuGroom.Configuration;
-using NuGroom.Nuget;
-
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using NuGroom.Configuration;
+using NuGroom.Nuget;
 
 namespace NuGroom.Reporting
 {

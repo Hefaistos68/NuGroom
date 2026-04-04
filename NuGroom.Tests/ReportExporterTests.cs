@@ -1,10 +1,8 @@
+using System.Text.Json;
 using NuGroom.Configuration;
 using NuGroom.Nuget;
 using NuGroom.Reporting;
-
 using Shouldly;
-
-using System.Text.Json;
 
 namespace NuGroom.Tests
 {
@@ -35,11 +33,11 @@ namespace NuGroom.Tests
 			var path = CreatePath("packages.json");
 			var packageInfo = CreatePackageInfo() with
 			{
-				IsDeprecated   = true,
-				IsOutdated     = true,
-				IsVulnerable   = true,
-				FeedName       = "PrivateFeed",
-				LatestVersion  = "2.0.0",
+				IsDeprecated = true,
+				IsOutdated = true,
+				IsVulnerable = true,
+				FeedName = "PrivateFeed",
+				LatestVersion = "2.0.0",
 				Vulnerabilities = new List<string> { "ADV-001" },
 				SourceProjects = new List<NuGetPackageResolver.ProjectReference>
 				{
@@ -176,8 +174,8 @@ namespace NuGroom.Tests
 			var path = CreatePath("vulnerabilities.json");
 			var packageInfo = CreatePackageInfo() with
 			{
-				IsVulnerable   = true,
-				LatestVersion  = "3.0.0",
+				IsVulnerable = true,
+				LatestVersion = "3.0.0",
 				Vulnerabilities = new List<string> { "ADV-001", "ADV-002" }
 			};
 			var references = new List<PackageReferenceExtractor.PackageReference>
@@ -209,8 +207,8 @@ namespace NuGroom.Tests
 			var path = CreatePath("vulnerabilities.csv");
 			var packageInfo = CreatePackageInfo() with
 			{
-				IsVulnerable   = true,
-				LatestVersion  = "3.0.0",
+				IsVulnerable = true,
+				LatestVersion = "3.0.0",
 				Vulnerabilities = new List<string> { "ADV-001", "ADV-002" }
 			};
 			var references = new List<PackageReferenceExtractor.PackageReference>
