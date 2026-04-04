@@ -35,7 +35,8 @@ namespace NuGroom.ADO
 		/// <param name="config">The config.</param>
 		public AzureDevOpsClient(AzureDevOpsConfig config)
 		{
-			_config = config ?? throw new ArgumentNullException(nameof(config));
+			ArgumentNullException.ThrowIfNull(config);
+			_config = config;
 
 			try
 			{
@@ -578,8 +579,9 @@ namespace NuGroom.ADO
 
 				return await reader.ReadToEndAsync();
 			}
-			catch
+			catch (Exception ex)
 			{
+				Logger.Debug($"Could not read file '{filePath}' from repository {repository.Name}: {ex.Message}");
 				return string.Empty;
 			}
 		}

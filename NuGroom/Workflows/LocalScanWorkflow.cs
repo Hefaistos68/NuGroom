@@ -24,7 +24,7 @@ namespace NuGroom.Workflows
 		/// </summary>
 		/// <param name="parseResult">Validated parse result whose <see cref="ParseResult.LocalPaths"/> is not null or empty.</param>
 		/// <returns>Scan result containing discovered package references.</returns>
-		public static async Task<ScanResult> ExecuteAsync(ParseResult parseResult)
+		public static async Task<ScanResult> ExecuteAsync(ParseResult parseResult, CancellationToken cancellationToken = default)
 		{
 			ArgumentNullException.ThrowIfNull(parseResult);
 
@@ -52,10 +52,12 @@ namespace NuGroom.Workflows
 
 			foreach (var projectFile in allFiles)
 			{
+				cancellationToken.ThrowIfCancellationRequested();
+
 				try
 				{
 					ConsoleWriter.Out.WriteLine($"  Processing: {projectFile.FullName}");
-					var content = await File.ReadAllTextAsync(projectFile.FullName);
+					var content = await File.ReadAllTextAsync(projectFile.FullName, cancellationToken);
 
 					if (string.IsNullOrWhiteSpace(content))
 					{
@@ -95,7 +97,7 @@ namespace NuGroom.Workflows
 				ProcessPackagesConfigFiles(managementFiles, projectFilePaths, extractor, tempReferences);
 			}
 
-			var allPackageReferences = await EnrichWithNuGetInfoAsync(tempReferences, nugetResolver, parseResult);
+			var allPackageReferences = await EnrichWithNuGetInfoAsync(tempReferences, nugetResolver, parseResult, cancellationToken);
 
 			PackageReferenceExtractor.PrintPackageReferences(
 				allPackageReferences,
@@ -398,7 +400,8 @@ namespace NuGroom.Workflows
 		private static async Task<List<PackageReferenceExtractor.PackageReference>> EnrichWithNuGetInfoAsync(
 			List<PackageReferenceExtractor.PackageReference> tempReferences,
 			NuGetPackageResolver? nugetResolver,
-			ParseResult parseResult)
+			ParseResult parseResult,
+			CancellationToken cancellationToken = default)
 		{
 			if (!parseResult.ResolveNuGet || nugetResolver == null || !tempReferences.Any())
 			{
@@ -411,7 +414,7 @@ namespace NuGroom.Workflows
 				.Distinct(StringComparer.OrdinalIgnoreCase)
 				.ToList();
 
-			var nugetInfos = await nugetResolver.ResolvePackagesAsync(uniquePackages, tempReferences);
+			var nugetInfos = await nugetResolver.ResolvePackagesAsync(uniquePackages, tempReferences, cancellationToken: cancellationToken);
 
 			var aggregator = BuildVulnerabilityAggregator(parseResult.VulnerabilityConfig);
 
@@ -419,7 +422,7 @@ namespace NuGroom.Workflows
 			{
 				using (aggregator)
 				{
-					await aggregator.EnrichPackageInfosAsync(nugetInfos, tempReferences);
+					await aggregator.EnrichPackageInfosAsync(nugetInfos, tempReferences, cancellationToken);
 				}
 			}
 
@@ -463,7 +466,7 @@ namespace NuGroom.Workflows
 				}
 				else
 				{
-					Console.Error.WriteLine($"[Warning] OSV is enabled but OsvBaseUrl '{config.OsvBaseUrl}' is not a valid absolute URI. OSV will be disabled for this run.");
+					Logger.Warning($"OSV is enabled but OsvBaseUrl '{config.OsvBaseUrl}' is not a valid absolute URI. OSV will be disabled for this run.");
 				}
 
 				if (httpClient != null)

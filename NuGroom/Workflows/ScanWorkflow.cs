@@ -89,7 +89,7 @@ namespace NuGroom.Workflows
 		/// </summary>
 		/// <param name="options">Consolidated scan options.</param>
 		/// <returns>Scan result containing discovered package references and per-repository Renovate overrides.</returns>
-		public static async Task<ScanResult> ExecuteAsync(ScanOptions options)
+		public static async Task<ScanResult> ExecuteAsync(ScanOptions options, CancellationToken cancellationToken = default)
 		{
 			PrintScanHeader(options);
 
@@ -108,13 +108,15 @@ namespace NuGroom.Workflows
 
 				foreach (var repository in repositories)
 				{
+					cancellationToken.ThrowIfCancellationRequested();
+
 					repoIndex++;
 					ConsoleWriter.Out.WriteLine($"[{repoIndex}/{repositories.Count}] Scanning repository: {repository.Name}");
-					await ScanRepositoryAsync(client, extractor, repository, context, options);
+					await ScanRepositoryAsync(client, extractor, repository, context, options, cancellationToken);
 					ConsoleWriter.Out.WriteLine();
 				}
 
-				var allPackageReferences = await EnrichWithNuGetInfoAsync(context.TempPackageReferences, nugetResolver, options);
+				var allPackageReferences = await EnrichWithNuGetInfoAsync(context.TempPackageReferences, nugetResolver, options, cancellationToken);
 
 				var pinnedLookup = options.GetPinnedPackageLookup();
 				Logger.Debug($"Pinned lookup contains {pinnedLookup.Count} package(s): {string.Join(", ", pinnedLookup.Keys)}");
@@ -137,7 +139,8 @@ namespace NuGroom.Workflows
 		/// </summary>
 		private static async Task ScanRepositoryAsync(
 			AzureDevOpsClient client, PackageReferenceExtractor extractor,
-			GitRepository repository, ScanContext context, ScanOptions options)
+			GitRepository repository, ScanContext context, ScanOptions options,
+			CancellationToken cancellationToken = default)
 		{
 			// Check for Renovate configuration
 			var repoRenovate = await TryReadRenovateConfigAsync(client, repository, options, context.RenovateOverrides);
@@ -163,6 +166,8 @@ namespace NuGroom.Workflows
 
 				foreach (var projectFile in projectFiles)
 				{
+					cancellationToken.ThrowIfCancellationRequested();
+
 					try
 					{
 						var refs = await ProcessProjectFileAsync(client, extractor, repository, projectFile, repoRenovate);
@@ -464,7 +469,8 @@ namespace NuGroom.Workflows
 		/// </summary>
 		private static async Task<List<PackageReferenceExtractor.PackageReference>> EnrichWithNuGetInfoAsync(
 			List<PackageReferenceExtractor.PackageReference> tempReferences,
-			NuGetPackageResolver? nugetResolver, ScanOptions options)
+			NuGetPackageResolver? nugetResolver, ScanOptions options,
+			CancellationToken cancellationToken = default)
 		{
 			if (!options.ResolveNuGet || nugetResolver == null || !tempReferences.Any())
 			{
@@ -473,7 +479,7 @@ namespace NuGroom.Workflows
 
 			ConsoleWriter.Out.WriteLine("Resolving NuGet package information and cross-referencing source projects...");
 			var uniquePackages = tempReferences.Select(pr => pr.PackageName).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-			var nugetInfos = await nugetResolver.ResolvePackagesAsync(uniquePackages, tempReferences);
+			var nugetInfos = await nugetResolver.ResolvePackagesAsync(uniquePackages, tempReferences, cancellationToken: cancellationToken);
 
 			// Enrich with external vulnerability databases (OSV.dev etc.)
 			var aggregator = BuildVulnerabilityAggregator(options.VulnerabilityConfig);
@@ -482,7 +488,7 @@ namespace NuGroom.Workflows
 			{
 				using (aggregator)
 				{
-					await aggregator.EnrichPackageInfosAsync(nugetInfos, tempReferences);
+					await aggregator.EnrichPackageInfosAsync(nugetInfos, tempReferences, cancellationToken);
 				}
 			}
 
@@ -532,7 +538,7 @@ namespace NuGroom.Workflows
 					}
 					else
 					{
-						Console.Error.WriteLine($"[Warning] OSV is enabled but OsvBaseUrl '{config.OsvBaseUrl}' is not a valid absolute URI. OSV will be disabled for this run.");
+						Logger.Warning($"OSV is enabled but OsvBaseUrl '{config.OsvBaseUrl}' is not a valid absolute URI. OSV will be disabled for this run.");
 					}
 				}
 

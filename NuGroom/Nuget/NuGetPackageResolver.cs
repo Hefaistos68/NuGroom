@@ -39,7 +39,7 @@ namespace NuGroom.Nuget
 			List<string> Tags,
 			bool IsDeprecated,
 			string? DeprecationMessage,
-			List<ProjectReference> SourceProjects = null!,
+			List<ProjectReference>? SourceProjects = null,
 			string? LatestVersion = null,
 			string? ResolvedVersion = null,
 			bool IsOutdated = false,
@@ -57,6 +57,14 @@ namespace NuGroom.Nuget
 			string RepositoryName,
 			string ProjectPath,
 			double MatchConfidence);
+		/// <summary>
+		/// Represents a candidate project discovered during cross-referencing
+		/// </summary>
+		private record ProjectCandidate(
+			string RepositoryName,
+			string ProjectPath,
+			string ProjectName,
+			string? PotentialPackageName);
 
 		/// <summary>
 		/// Initializes a new instance of the <see cref="NuGetPackageResolver"/> class.
@@ -142,7 +150,7 @@ namespace NuGroom.Nuget
 		/// Resolves package information attempting each configured feed until found.
 		/// Stops searching other feeds after first successful resolution.
 		/// </summary>
-		public async Task<PackageInfo> ResolvePackageAsync(string packageName)
+		public async Task<PackageInfo> ResolvePackageAsync(string packageName, CancellationToken cancellationToken = default)
 		{
 			if (string.IsNullOrWhiteSpace(packageName))
 			{
@@ -156,7 +164,7 @@ namespace NuGroom.Nuget
 
 			foreach (var (feedName, repo) in _repositories)
 			{
-				foundInfo = await TryResolveFromFeedAsync(packageName, feedName, repo);
+				foundInfo = await TryResolveFromFeedAsync(packageName, feedName, repo, cancellationToken);
 
 				if (foundInfo != null)
 				{
@@ -176,13 +184,14 @@ namespace NuGroom.Nuget
 		public async Task<Dictionary<string, PackageInfo>> ResolvePackagesAsync(
 			IEnumerable<string> packageNames,
 			IEnumerable<PackageReferenceExtractor.PackageReference>? allPackageReferences = null,
-			int maxConcurrency = 5)
+			int maxConcurrency = 5,
+			CancellationToken cancellationToken = default)
 		{
 			var semaphore = new SemaphoreSlim(maxConcurrency, maxConcurrency);
 			var tasks = packageNames.Distinct().Select(async name =>
 			{
-				await semaphore.WaitAsync();
-				try { return new { Name = name, Info = await ResolvePackageAsync(name) }; }
+				await semaphore.WaitAsync(cancellationToken);
+				try { return new { Name = name, Info = await ResolvePackageAsync(name, cancellationToken) }; }
 				finally { semaphore.Release(); }
 			});
 			var results = await Task.WhenAll(tasks);
@@ -219,25 +228,21 @@ namespace NuGroom.Nuget
 					continue;
 				}
 
-				try
+				if (!NuGetVersion.TryParse(info.LatestVersion, out var latest))
 				{
-					var latest = NuGetVersion.Parse(info.LatestVersion);
-
-					// Parse all used versions, find the oldest one that is strictly less than latest
-					var oldestOutdated = used
-						.Select(v => { try { return NuGetVersion.Parse(v!); } catch { return null; } })
-						.Where(v => v != null && v < latest)
-						.OrderBy(v => v)
-						.FirstOrDefault();
-
-					if (oldestOutdated != null)
-					{
-						dict[kvp.Key] = info with { IsOutdated = true, ResolvedVersion = oldestOutdated.ToNormalizedString() };
-					}
+					continue;
 				}
-				catch 
+
+				// Parse all used versions, find the oldest one that is strictly less than latest
+				var oldestOutdated = used
+					.Select(v => NuGetVersion.TryParse(v, out var parsed) ? parsed : null)
+					.Where(v => v != null && v < latest)
+					.OrderBy(v => v)
+					.FirstOrDefault();
+
+				if (oldestOutdated != null)
 				{
-					// just catch and skip if version parsing fails for any reason, we don't want this to break the entire resolution process
+					dict[kvp.Key] = info with { IsOutdated = true, ResolvedVersion = oldestOutdated.ToNormalizedString() };
 				}
 			}
 		}
@@ -253,7 +258,11 @@ namespace NuGroom.Nuget
 		{
 			Logger.Debug("Cross-referencing packages not found on feeds with potential source projects");
 			var allProjects = allRefs.GroupBy(pr => new { pr.RepositoryName, pr.ProjectPath, pr.ProjectName })
-				.Select(g => new { g.Key.RepositoryName, g.Key.ProjectPath, g.Key.ProjectName, PotentialPackageName = ExtractPackageNameFromProject(g.Key.ProjectPath, g.Key.ProjectName) })
+				.Select(g => new ProjectCandidate(
+					RepositoryName: g.Key.RepositoryName,
+					ProjectPath: g.Key.ProjectPath,
+					ProjectName: g.Key.ProjectName,
+					PotentialPackageName: ExtractPackageNameFromProject(g.Key.ProjectPath, g.Key.ProjectName)))
 				.Where(p => !string.IsNullOrEmpty(p.PotentialPackageName)).ToList();
 
 			var candidates = dict.Where(k => !k.Value.ExistsOnNuGetOrg)
@@ -302,7 +311,7 @@ namespace NuGroom.Nuget
 		/// <param name="packageName">The package name to match against</param>
 		/// <param name="allProjects">Collection of all available projects with their metadata</param>
 		/// <returns>List of potential source projects ordered by match confidence, limited to the top match</returns>
-		private static List<ProjectReference> FindPotentialSourceProjects(string packageName, IEnumerable<dynamic> allProjects)
+		private static List<ProjectReference> FindPotentialSourceProjects(string packageName, IEnumerable<ProjectCandidate> allProjects)
 		{
 			var list = new List<ProjectReference>();
 
@@ -311,7 +320,7 @@ namespace NuGroom.Nuget
 				var conf = CalculateMatchConfidence(packageName, p.PotentialPackageName);
 
 				if (conf > 0.7)
-					list.Add(new ProjectReference(p.PotentialPackageName, p.RepositoryName, p.ProjectPath, conf));
+					list.Add(new ProjectReference(p.PotentialPackageName!, p.RepositoryName, p.ProjectPath, conf));
 			}
 
 			return list.OrderByDescending(s => s.MatchConfidence).Take(1).ToList();
@@ -398,8 +407,9 @@ namespace NuGroom.Nuget
 					_ => false
 				};
 			}
-			catch
+			catch (Exception ex)
 			{
+				Logger.Debug($"Version parsing failed in VersionsDiffer: {ex.Message}");
 				return false;
 			}
 		}
@@ -525,8 +535,9 @@ namespace NuGroom.Nuget
 
 				return "none";
 			}
-			catch
+			catch (Exception ex)
 			{
+				Logger.Debug($"Version parsing failed in GetVersionDifference: {ex.Message}");
 				return "unknown";
 			}
 		}
@@ -534,7 +545,7 @@ namespace NuGroom.Nuget
 		/// <summary>
 		/// Attempts to resolve package metadata from a single feed.
 		/// </summary>
-		private async Task<PackageInfo?> TryResolveFromFeedAsync(string packageName, string feedName, SourceRepository repo)
+		private async Task<PackageInfo?> TryResolveFromFeedAsync(string packageName, string feedName, SourceRepository repo, CancellationToken cancellationToken = default)
 		{
 			try
 			{
@@ -545,76 +556,76 @@ namespace NuGroom.Nuget
 					includeUnlisted: false,
 					sourceCacheContext: new SourceCacheContext(),
 					log: _logger,
-					token: CancellationToken.None);
+					token: cancellationToken);
 
 				var stableVersions = metadata.Where(m => !m.Identity.Version.IsPrerelease)
 										  .OrderByDescending(m => m.Identity.Version)
 										  .ToList();
 
-						// Track the absolute newest version before any age filtering
-						var unfilteredLatest = stableVersions.FirstOrDefault();
-						string? unfilteredLatestVersion = null;
+				// Track the absolute newest version before any age filtering
+				var unfilteredLatest = stableVersions.FirstOrDefault();
+				string? unfilteredLatestVersion = null;
 
-						// Apply minimum age filter: skip versions published more recently than the threshold
-						if (_minAgeDays.HasValue && _minAgeDays.Value > 0)
-						{
-							var cutoffDate = DateTimeOffset.UtcNow.AddDays(-_minAgeDays.Value);
+				// Apply minimum age filter: skip versions published more recently than the threshold
+				if (_minAgeDays.HasValue && _minAgeDays.Value > 0)
+				{
+					var cutoffDate = DateTimeOffset.UtcNow.AddDays(-_minAgeDays.Value);
 
-							var filteredVersions = stableVersions
-								.Where(m => m.Published.HasValue && m.Published.Value <= cutoffDate)
-								.ToList();
-
-							// Security bypass: if the age-filtered latest has known vulnerabilities,
-							// fall back to the unfiltered latest non-vulnerable version (Renovate-compatible behavior)
-							var filteredLatest = filteredVersions.FirstOrDefault();
-
-							if (filteredLatest != null && DetectVulnerabilities(filteredLatest).Count > 0 && unfilteredLatest != null)
-							{
-								var safeUnfiltered = stableVersions.FirstOrDefault(m => DetectVulnerabilities(m).Count == 0);
-
-								if (safeUnfiltered != null && safeUnfiltered.Identity.Version > filteredLatest.Identity.Version)
-								{
-									Logger.Debug($"MinAge security bypass ({_minAgeDays.Value}d): {packageName} age-filtered latest " +
-										$"{filteredLatest.Identity.Version} has vulnerabilities, using {safeUnfiltered.Identity.Version} instead");
-									stableVersions = stableVersions
-										.Where(m => m.Identity.Version <= safeUnfiltered.Identity.Version)
-										.ToList();
-								}
-								else
-								{
-									stableVersions = filteredVersions;
-								}
-							}
-							else
-							{
-								stableVersions = filteredVersions;
-
-								if (filteredVersions.Count > 0)
-								{
-									Logger.Debug($"MinAge filter ({_minAgeDays.Value}d): {packageName} resolved to {filteredVersions[0].Identity.Version} (cutoff: {cutoffDate:yyyy-MM-dd})");
-								}
-							}
-
-							// Record unfiltered latest when it differs from the filtered result
-							if (unfilteredLatest != null && stableVersions.Count > 0 &&
-								unfilteredLatest.Identity.Version > stableVersions[0].Identity.Version)
-							{
-								unfilteredLatestVersion = unfilteredLatest.Identity.Version.ToNormalizedString();
-							}
-						}
-
-						var stable = stableVersions.FirstOrDefault();
-
-					if (stable == null)
-					{
-						return null;
-					}
-
-					var allVersionStrings = stableVersions
-						.Select(m => m.Identity.Version.ToNormalizedString())
+					var filteredVersions = stableVersions
+						.Where(m => m.Published.HasValue && m.Published.Value <= cutoffDate)
 						.ToList();
 
-					var latestVersion = stable.Identity.Version;
+					// Security bypass: if the age-filtered latest has known vulnerabilities,
+					// fall back to the unfiltered latest non-vulnerable version (Renovate-compatible behavior)
+					var filteredLatest = filteredVersions.FirstOrDefault();
+
+					if (filteredLatest != null && DetectVulnerabilities(filteredLatest).Count > 0 && unfilteredLatest != null)
+					{
+						var safeUnfiltered = stableVersions.FirstOrDefault(m => DetectVulnerabilities(m).Count == 0);
+
+						if (safeUnfiltered != null && safeUnfiltered.Identity.Version > filteredLatest.Identity.Version)
+						{
+							Logger.Debug($"MinAge security bypass ({_minAgeDays.Value}d): {packageName} age-filtered latest " +
+								$"{filteredLatest.Identity.Version} has vulnerabilities, using {safeUnfiltered.Identity.Version} instead");
+							stableVersions = stableVersions
+								.Where(m => m.Identity.Version <= safeUnfiltered.Identity.Version)
+								.ToList();
+						}
+						else
+						{
+							stableVersions = filteredVersions;
+						}
+					}
+					else
+					{
+						stableVersions = filteredVersions;
+
+						if (filteredVersions.Count > 0)
+						{
+							Logger.Debug($"MinAge filter ({_minAgeDays.Value}d): {packageName} resolved to {filteredVersions[0].Identity.Version} (cutoff: {cutoffDate:yyyy-MM-dd})");
+						}
+					}
+
+					// Record unfiltered latest when it differs from the filtered result
+					if (unfilteredLatest != null && stableVersions.Count > 0 &&
+						unfilteredLatest.Identity.Version > stableVersions[0].Identity.Version)
+					{
+						unfilteredLatestVersion = unfilteredLatest.Identity.Version.ToNormalizedString();
+					}
+				}
+
+				var stable = stableVersions.FirstOrDefault();
+
+				if (stable == null)
+				{
+					return null;
+				}
+
+				var allVersionStrings = stableVersions
+					.Select(m => m.Identity.Version.ToNormalizedString())
+					.ToList();
+
+				var latestVersion = stable.Identity.Version;
 				var published     = stable.Published;
 				var vulnerabilities = DetectVulnerabilities(stable);
 				var isVulnerable    = vulnerabilities.Count > 0;
@@ -709,6 +720,11 @@ namespace NuGroom.Nuget
 			}
 		}
 
+		/// <summary>
+		/// Creates a default <see cref="PackageInfo"/> for a package that could not be found on any feed
+		/// </summary>
+		/// <param name="packageName">The package name that was not found</param>
+		/// <returns>A <see cref="PackageInfo"/> with default values and no feed information</returns>
 		private static PackageInfo CreateNotFoundPackageInfo(string packageName)
 		{
 			return new PackageInfo(

@@ -29,7 +29,8 @@ namespace NuGroom.Workflows
 				List<Feed> feeds,
 				List<FeedAuth> feedAuth,
 				bool ignoreRenovate,
-				int? minAgeDays = null)
+				int? minAgeDays = null,
+				CancellationToken cancellationToken = default)
 		{
 			var effectiveUpdateConfig = updateConfig ?? new UpdateConfig { DryRun = false };
 			effectiveUpdateConfig.ValidateReviewers();
@@ -41,7 +42,7 @@ namespace NuGroom.Workflows
 			{
 				ConsoleWriter.Out.WriteLine($"Resolving latest version for {syncConfig.PackageName}...");
 				var resolver = new NuGetPackageResolver(feeds, feedAuth, minAgeDays);
-				var packageInfo = await resolver.ResolvePackageAsync(syncConfig.PackageName);
+				var packageInfo = await resolver.ResolvePackageAsync(syncConfig.PackageName, cancellationToken);
 
 				if (string.IsNullOrWhiteSpace(packageInfo.LatestVersion))
 				{
@@ -77,6 +78,8 @@ namespace NuGroom.Workflows
 
 			foreach (var repository in repositories)
 			{
+				cancellationToken.ThrowIfCancellationRequested();
+
 				try
 				{
 					// Resolve source branch
@@ -130,6 +133,8 @@ namespace NuGroom.Workflows
 
 					foreach (var projectFile in projectFiles)
 					{
+						cancellationToken.ThrowIfCancellationRequested();
+
 						try
 						{
 							var content = await client.GetFileContentFromBranchAsync(
