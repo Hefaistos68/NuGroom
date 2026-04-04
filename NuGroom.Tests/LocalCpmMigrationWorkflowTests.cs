@@ -99,25 +99,27 @@ namespace NuGroom.Tests
 			bool migrateToCpm,
 			bool perProject)
 		{
-			return new ParseResult(
-				Config: null,
-				ExclusionList: PackageReferenceExtractor.ExclusionList.CreateEmpty(),
-				ResolveNuGet: false,
-				ShowDetailedInfo: false,
-				IgnoreRenovate: true,
-				Feeds: new List<Feed>(),
-				ExportPackagesPath: null,
-				ExportWarningsPath: null,
-				ExportRecommendationsPath: null,
-				ExportSbomPath: null,
-				ExportFormat: ExportFormat.Json,
-				FeedAuth: new List<FeedAuth>(),
-				VersionWarningConfig: null,
-				UpdateConfig: updateConfig,
-				SyncConfigs: new List<SyncConfig>(),
-				MigrateToCpm: migrateToCpm,
-				PerProject: perProject,
-				LocalPaths: paths);
+			return new ParseResult
+			{
+				Config = null,
+				ExclusionList = PackageReferenceExtractor.ExclusionList.CreateEmpty(),
+				ResolveNuGet = false,
+				ShowDetailedInfo = false,
+				IgnoreRenovate = true,
+				Feeds = new List<Feed>(),
+				ExportPackagesPath = null,
+				ExportWarningsPath = null,
+				ExportRecommendationsPath = null,
+				ExportSbomPath = null,
+				ExportFormat = ExportFormat.Json,
+				FeedAuth = new List<FeedAuth>(),
+				VersionWarningConfig = null,
+				UpdateConfig = updateConfig,
+				SyncConfigs = new List<SyncConfig>(),
+				MigrateToCpm = migrateToCpm,
+				PerProject = perProject,
+				LocalPaths = paths
+			};
 		}
 	}
 }

@@ -157,6 +157,24 @@ NuGroom --config settings.json --migrate-to-cpm --update-references
 NuGroom --config settings.json --migrate-to-cpm --per-project --dry-run
 ```
 
+### Scan for Vulnerabilities Only
+
+```bash
+NuGroom --config settings.json --list-vulnerabilities
+```
+
+### Scan Local Files for Vulnerabilities Only
+
+```bash
+NuGroom --paths ./src --list-vulnerabilities
+```
+
+### Scan for Vulnerabilities and Export Report
+
+```bash
+NuGroom --config settings.json --list-vulnerabilities --export-vulnerabilities vuln-report.json
+```
+
 ### Exclude Test Projects
 
 ```bash

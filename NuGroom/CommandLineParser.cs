@@ -1,4 +1,4 @@
-using NuGroom.ADO;
+﻿using NuGroom.ADO;
 using NuGroom.Configuration;
 using NuGroom.Nuget;
 
@@ -8,32 +8,86 @@ namespace NuGroom
 	/// Represents the result of parsing command line arguments.
 	/// A null <see cref="Config"/> indicates a parse error, help request, or local-mode scan (when <see cref="LocalPaths"/> is populated).
 	/// </summary>
-	public sealed record ParseResult(
-		AzureDevOpsConfig? Config,
-		PackageReferenceExtractor.ExclusionList ExclusionList,
-		bool ResolveNuGet,
-		bool ShowDetailedInfo,
-		bool IgnoreRenovate,
-		List<Feed> Feeds,
-		string? ExportPackagesPath,
-		string? ExportWarningsPath,
-		string? ExportRecommendationsPath,
-		string? ExportSbomPath,
-		ExportFormat ExportFormat,
-		List<FeedAuth> FeedAuth,
-		VersionWarningConfig? VersionWarningConfig,
-		UpdateConfig? UpdateConfig,
-		List<SyncConfig> SyncConfigs,
-		string? ExportVulnerabilitiesPath = null,
-		bool IncludePackagesConfig = false,
-		bool MigrateToCpm = false,
-		bool PerProject = false,
-		VulnerabilityConfig? VulnerabilityConfig = null,
-		List<string>? LocalPaths = null,
-		List<string>? ExcludeProjectPatterns = null,
-		List<string>? IncludeProjectPatterns = null,
-		bool CaseSensitiveProjectFilters = false,
-		int? MinAgeDays = null);
+	public sealed record ParseResult
+	{
+		/// <summary>Azure DevOps connection configuration. Null for errors, help, or local-mode scans.</summary>
+		public AzureDevOpsConfig? Config { get; init; }
+
+		/// <summary>Package prefixes/patterns to exclude from scanning.</summary>
+		public PackageReferenceExtractor.ExclusionList ExclusionList { get; init; } = PackageReferenceExtractor.ExclusionList.CreateDefault();
+
+		/// <summary>Whether to resolve package metadata from NuGet feeds.</summary>
+		public bool ResolveNuGet { get; init; } = true;
+
+		/// <summary>Whether to display detailed package information.</summary>
+		public bool ShowDetailedInfo { get; init; }
+
+		/// <summary>Whether to ignore Renovate-managed packages.</summary>
+		public bool IgnoreRenovate { get; init; }
+
+		/// <summary>NuGet feed sources for package resolution.</summary>
+		public List<Feed> Feeds { get; init; } = [];
+
+		/// <summary>File path for exporting package data.</summary>
+		public string? ExportPackagesPath { get; init; }
+
+		/// <summary>File path for exporting warning data.</summary>
+		public string? ExportWarningsPath { get; init; }
+
+		/// <summary>File path for exporting recommendation data.</summary>
+		public string? ExportRecommendationsPath { get; init; }
+
+		/// <summary>File path for exporting SBOM data.</summary>
+		public string? ExportSbomPath { get; init; }
+
+		/// <summary>Output format for exported data.</summary>
+		public ExportFormat ExportFormat { get; init; } = Configuration.ExportFormat.Json;
+
+		/// <summary>Credentials for authenticated NuGet feeds.</summary>
+		public List<FeedAuth> FeedAuth { get; init; } = [];
+
+		/// <summary>Configuration for version warning thresholds.</summary>
+		public VersionWarningConfig? VersionWarningConfig { get; init; }
+
+		/// <summary>Configuration for automated package updates.</summary>
+		public UpdateConfig? UpdateConfig { get; init; }
+
+		/// <summary>Configurations for cross-repository package synchronization.</summary>
+		public List<SyncConfig> SyncConfigs { get; init; } = [];
+
+		/// <summary>File path for exporting vulnerability data.</summary>
+		public string? ExportVulnerabilitiesPath { get; init; }
+
+		/// <summary>Whether to include legacy packages.config files in scanning.</summary>
+		public bool IncludePackagesConfig { get; init; }
+
+		/// <summary>Whether to migrate projects to Central Package Management.</summary>
+		public bool MigrateToCpm { get; init; }
+
+		/// <summary>Whether to process projects individually rather than aggregating.</summary>
+		public bool PerProject { get; init; }
+
+		/// <summary>Configuration for vulnerability scanning sources and thresholds.</summary>
+		public VulnerabilityConfig? VulnerabilityConfig { get; init; }
+
+		/// <summary>Local filesystem paths to scan instead of Azure DevOps repositories.</summary>
+		public List<string>? LocalPaths { get; init; }
+
+		/// <summary>Glob patterns for excluding projects from scanning.</summary>
+		public List<string>? ExcludeProjectPatterns { get; init; }
+
+		/// <summary>Glob patterns for including only matching projects.</summary>
+		public List<string>? IncludeProjectPatterns { get; init; }
+
+		/// <summary>Whether project filter patterns are case-sensitive.</summary>
+		public bool CaseSensitiveProjectFilters { get; init; }
+
+		/// <summary>Minimum age in days for a package version before it is considered for updates.</summary>
+		public int? MinAgeDays { get; init; }
+
+		/// <summary>Whether to only scan for vulnerabilities and report them without making any changes.</summary>
+		public bool ListVulnerabilities { get; init; }
+	}
 
 	/// <summary>
 	/// Parses and validates command line arguments and optional configuration files
@@ -94,6 +148,7 @@ namespace NuGroom
 			public VulnerabilityConfig? VulnerabilityConfig { get; set; }
 			public List<string> LocalPaths { get; } = new();
 			public int? MinAgeDays { get; set; }
+			public bool ListVulnerabilities { get; set; }
 		}
 
 		private static UpdateConfig EnsureUpdateConfig(CliParsingState state, bool markRequested = false)
@@ -159,22 +214,24 @@ namespace NuGroom
 		/// </summary>
 		private static ParseResult CreateEmptyParseResult()
 		{
-			return new ParseResult(
-				Config: null,
-				ExclusionList: PackageReferenceExtractor.ExclusionList.CreateDefault(),
-				ResolveNuGet: true,
-				ShowDetailedInfo: false,
-				IgnoreRenovate: false,
-				Feeds: new List<Feed>(),
-				ExportPackagesPath: null,
-				ExportWarningsPath: null,
-				ExportRecommendationsPath: null,
-				ExportSbomPath: null,
-				ExportFormat: Configuration.ExportFormat.Json,
-				FeedAuth: new List<FeedAuth>(),
-				VersionWarningConfig: null,
-				UpdateConfig: null,
-				SyncConfigs: new List<SyncConfig>());
+			return new ParseResult
+			{
+				Config = null,
+				ExclusionList = PackageReferenceExtractor.ExclusionList.CreateDefault(),
+				ResolveNuGet = true,
+				ShowDetailedInfo = false,
+				IgnoreRenovate = false,
+				Feeds = new List<Feed>(),
+				ExportPackagesPath = null,
+				ExportWarningsPath = null,
+				ExportRecommendationsPath = null,
+				ExportSbomPath = null,
+				ExportFormat = Configuration.ExportFormat.Json,
+				FeedAuth = new List<FeedAuth>(),
+				VersionWarningConfig = null,
+				UpdateConfig = null,
+				SyncConfigs = new List<SyncConfig>()
+			};
 		}
 
 		/// <summary>
@@ -234,6 +291,7 @@ namespace NuGroom
 						}
 
 						break;
+
 					case "--token":
 					case "-t":
 						if (i + 1 < args.Length)
@@ -242,6 +300,7 @@ namespace NuGroom
 						}
 
 						break;
+
 					case "--project":
 					case "-p":
 						if (i + 1 < args.Length)
@@ -250,17 +309,21 @@ namespace NuGroom
 						}
 
 						break;
+
 					case "--max-repos":
 					case "-m":
 						ParseMaxReposArgument(args, ref i, state);
 						break;
+
 					case "--include-archived":
 					case "-a":
 						state.IncludeArchived = true;
 						break;
+
 					case "--exclude-archived":
 						state.IncludeArchived = false;
 						break;
+
 					case "--exclude-prefix":
 						if (i + 1 < args.Length)
 						{
@@ -268,6 +331,7 @@ namespace NuGroom
 						}
 
 						break;
+
 					case "--exclude-package":
 						if (i + 1 < args.Length)
 						{
@@ -275,6 +339,7 @@ namespace NuGroom
 						}
 
 						break;
+
 					case "--exclude-pattern":
 						if (i + 1 < args.Length)
 						{
@@ -282,6 +347,7 @@ namespace NuGroom
 						}
 
 						break;
+
 					case "--paths":
 						if (i + 1 < args.Length)
 						{
@@ -289,6 +355,7 @@ namespace NuGroom
 						}
 
 						break;
+
 					case "--exclude-project":
 						if (i + 1 < args.Length)
 						{
@@ -296,6 +363,7 @@ namespace NuGroom
 						}
 
 						break;
+
 					case "--include-project":
 						if (i + 1 < args.Length)
 						{
@@ -303,6 +371,7 @@ namespace NuGroom
 						}
 
 						break;
+
 					case "--exclude-repo":
 						if (i + 1 < args.Length)
 						{
@@ -310,6 +379,7 @@ namespace NuGroom
 						}
 
 						break;
+
 					case "--include-repo":
 						if (i + 1 < args.Length)
 						{
@@ -317,39 +387,50 @@ namespace NuGroom
 						}
 
 						break;
+
 					case "--no-default-exclusions":
 						state.NoDefaultExclusions = true;
 						break;
+
 					case "--case-sensitive":
 						state.CaseSensitive = true;
 						break;
+
 					case "--case-sensitive-project":
 						state.CaseSensitiveProjectFilters = true;
 						break;
+
 					case "--skip-nuget":
 						state.ResolveNuGet = false;
 						break;
+
 					case "--resolve-nuget":
 						state.ResolveNuGet = true;
 						break;
+
 					case "--include-packages-config":
 						state.IncludePackagesConfig = true;
 						break;
+
 					case "--detailed":
 					case "-d":
 						state.ShowDetailedInfo = true;
 						break;
+
 					case "--no-detailed":
 						state.ShowDetailedInfo = false;
 						break;
+
 					case "--debug":
 						Logger.EnableDebugLogging = true;
 						Logger.Debug("Debug logging enabled via command line");
 						break;
+
 					case "--feed":
 					case "--nuget-feed":
 						ParseFeedArgument(args, ref i, state);
 						break;
+
 					case "--export-packages":
 						if (i + 1 < args.Length)
 						{
@@ -361,6 +442,7 @@ namespace NuGroom
 						}
 
 						break;
+
 					case "--export-warnings":
 						if (i + 1 < args.Length)
 						{
@@ -372,6 +454,7 @@ namespace NuGroom
 						}
 
 						break;
+
 					case "--export-recommendations":
 						if (i + 1 < args.Length)
 						{
@@ -383,6 +466,7 @@ namespace NuGroom
 						}
 
 						break;
+
 					case "--export-format":
 						if (i + 1 < args.Length)
 						{
@@ -399,6 +483,7 @@ namespace NuGroom
 						}
 
 						break;
+
 					case "--export-sbom":
 						if (i + 1 < args.Length)
 						{
@@ -410,25 +495,31 @@ namespace NuGroom
 						}
 
 						break;
+
 					case "--feed-auth":
 						ParseFeedAuthArgument(args, ref i, state);
 						break;
+
 					case "--config":
 						i++;
 						break;
+
 					case "--update-references":
-							var updateRefsConfig = EnsureUpdateConfig(state, markRequested: true);
-							updateRefsConfig.DryRun = false;
-							break;
+						var updateRefsConfig = EnsureUpdateConfig(state, markRequested: true);
+						updateRefsConfig.DryRun = false;
+						break;
+
 					case "--dry-run":
-                      var dryRunConfig = EnsureUpdateConfig(state);
+						var dryRunConfig = EnsureUpdateConfig(state);
 						dryRunConfig.DryRun = true;
 						state.RequestedDryRun = true;
 						state.DryRunExplicit = true;
 						break;
+
 					case "--update-scope":
 						ParseUpdateScopeArgument(args, ref i, state);
 						break;
+
 					case "--source-branch":
 						if (i + 1 < args.Length)
 						{
@@ -438,6 +529,7 @@ namespace NuGroom
 						}
 
 						break;
+
 					case "--target-branch":
 						if (i + 1 < args.Length)
 						{
@@ -447,6 +539,7 @@ namespace NuGroom
 						}
 
 						break;
+
 					case "--feature-branch":
 						if (i + 1 < args.Length)
 						{
@@ -456,11 +549,13 @@ namespace NuGroom
 						}
 
 						break;
+
 					case "--source-packages-only":
 						var updateSourceOnly = EnsureUpdateConfig(state);
 						updateSourceOnly.SourcePackagesOnly = true;
 						state.SourcePackagesOnlyExplicit = true;
 						break;
+
 					case "--required-reviewer":
 						if (i + 1 < args.Length)
 						{
@@ -470,6 +565,7 @@ namespace NuGroom
 						}
 
 						break;
+
 					case "--optional-reviewer":
 						if (i + 1 < args.Length)
 						{
@@ -479,19 +575,23 @@ namespace NuGroom
 						}
 
 						break;
+
 					case "--tag-commits":
 						var updateTag = EnsureUpdateConfig(state);
 						updateTag.TagCommits = true;
 						state.TagCommitsExplicit = true;
 						break;
+
 					case "--no-incremental-prs":
 						var updateNoIncr = EnsureUpdateConfig(state);
 						updateNoIncr.NoIncrementalPrs = true;
 						state.NoIncrementalPrsExplicit = true;
 						break;
+
 					case "--ignore-renovate":
 						state.IgnoreRenovate = true;
 						break;
+
 					case "--sync":
 					case "-sync":
 						if (i + 1 < args.Length)
@@ -512,6 +612,7 @@ namespace NuGroom
 						}
 
 						break;
+
 					case "--increment-project-version":
 						EnsureUpdateConfig(state);
 						state.VersionIncrement ??= new VersionIncrementConfig();
@@ -519,6 +620,7 @@ namespace NuGroom
 						state.VersionIncrementExplicit = true;
 						ParseOptionalVersionIncrementScope(args, ref i, state.VersionIncrement);
 						break;
+
 					case "--increment-project-assemblyversion":
 						EnsureUpdateConfig(state);
 						state.VersionIncrement ??= new VersionIncrementConfig();
@@ -526,6 +628,7 @@ namespace NuGroom
 						state.VersionIncrementExplicit = true;
 						ParseOptionalVersionIncrementScope(args, ref i, state.VersionIncrement);
 						break;
+
 					case "--increment-project-fileversion":
 						EnsureUpdateConfig(state);
 						state.VersionIncrement ??= new VersionIncrementConfig();
@@ -533,6 +636,7 @@ namespace NuGroom
 						state.VersionIncrementExplicit = true;
 						ParseOptionalVersionIncrementScope(args, ref i, state.VersionIncrement);
 						break;
+
 					case "--increment-project-version-all":
 						EnsureUpdateConfig(state);
 						state.VersionIncrement ??= new VersionIncrementConfig();
@@ -540,16 +644,20 @@ namespace NuGroom
 						state.VersionIncrementExplicit = true;
 						ParseOptionalVersionIncrementScope(args, ref i, state.VersionIncrement);
 						break;
+
 					case "--migrate-to-cpm":
 						state.MigrateToCpm = true;
 						break;
+
 					case "--per-project":
 						state.PerProject = true;
 						break;
+
 					case "--skip-vuln":
 						state.VulnerabilityConfig ??= new VulnerabilityConfig();
 						state.VulnerabilityConfig.OsvEnabled = false;
 						break;
+
 					case "--vuln-cache-path":
 						if (i + 1 < args.Length)
 						{
@@ -562,10 +670,12 @@ namespace NuGroom
 						}
 
 						break;
+
 					case "--no-vuln-cache":
 						state.VulnerabilityConfig ??= new VulnerabilityConfig();
 						state.VulnerabilityConfig.CacheEnabled = false;
 						break;
+
 					case "--export-vulnerabilities":
 							if (i + 1 < args.Length)
 							{
@@ -577,27 +687,33 @@ namespace NuGroom
 							}
 
 							break;
-						case "--minage":
-							if (i + 1 < args.Length)
-							{
-								var minAgeStr = args[++i];
 
-								if (int.TryParse(minAgeStr, out var minAgeDays) && minAgeDays > 0)
-								{
-									state.MinAgeDays = minAgeDays;
-								}
-								else
-								{
-									Console.WriteLine($"Error: --minage requires a positive integer (got '{minAgeStr}').");
-								}
+						case "--list-vulnerabilities":
+							state.ListVulnerabilities = true;
+							break;
+
+					case "--minage":
+						if (i + 1 < args.Length)
+						{
+							var minAgeStr = args[++i];
+
+							if (int.TryParse(minAgeStr, out var minAgeDays) && minAgeDays > 0)
+							{
+								state.MinAgeDays = minAgeDays;
 							}
 							else
 							{
-								Console.WriteLine("Error: --minage requires a number of days.");
+								Console.WriteLine($"Error: --minage requires a positive integer (got '{minAgeStr}').");
 							}
+						}
+						else
+						{
+							Console.WriteLine("Error: --minage requires a number of days.");
+						}
 
-							break;
-						default:
+						break;
+
+					default:
 						Console.WriteLine($"Error: Unknown argument '{args[i]}'");
 						ShowHelp();
 						break;
@@ -791,7 +907,7 @@ namespace NuGroom
 			if (state.UpdateConfig == null && fileConfig.Update != null)
 			{
 				state.UpdateConfig = fileConfig.Update;
-               state.UpdateConfig.IsRequested = false;
+				state.UpdateConfig.IsRequested = false;
 			}
 			else if (state.UpdateConfig != null && fileConfig.Update != null)
 			{
@@ -1086,23 +1202,25 @@ namespace NuGroom
 		/// </summary>
 		private static ParseResult CreateErrorParseResult(CliParsingState state, PackageReferenceExtractor.ExclusionList exclusionList)
 		{
-			return new ParseResult(
-				Config: null,
-				ExclusionList: exclusionList,
-				ResolveNuGet: state.ResolveNuGet ?? true,
-				ShowDetailedInfo: state.ShowDetailedInfo ?? false,
-				IgnoreRenovate: state.IgnoreRenovate ?? false,
-				Feeds: state.Feeds,
-				ExportPackagesPath: state.ExportPackagesPath,
-				ExportWarningsPath: state.ExportWarningsPath,
-				ExportRecommendationsPath: state.ExportRecommendationsPath,
-				ExportSbomPath: state.ExportSbomPath,
-				ExportFormat: state.ExportFormat ?? Configuration.ExportFormat.Json,
-				FeedAuth: state.FeedAuth,
-				VersionWarningConfig: state.VersionWarningConfig,
-				UpdateConfig: state.UpdateConfig,
-				SyncConfigs: state.SyncConfigs,
-				IncludePackagesConfig: state.IncludePackagesConfig ?? false);
+			return new ParseResult
+			{
+				Config = null,
+				ExclusionList = exclusionList,
+				ResolveNuGet = state.ResolveNuGet ?? true,
+				ShowDetailedInfo = state.ShowDetailedInfo ?? false,
+				IgnoreRenovate = state.IgnoreRenovate ?? false,
+				Feeds = state.Feeds,
+				ExportPackagesPath = state.ExportPackagesPath,
+				ExportWarningsPath = state.ExportWarningsPath,
+				ExportRecommendationsPath = state.ExportRecommendationsPath,
+				ExportSbomPath = state.ExportSbomPath,
+				ExportFormat = state.ExportFormat ?? Configuration.ExportFormat.Json,
+				FeedAuth = state.FeedAuth,
+				VersionWarningConfig = state.VersionWarningConfig,
+				UpdateConfig = state.UpdateConfig,
+				SyncConfigs = state.SyncConfigs,
+				IncludePackagesConfig = state.IncludePackagesConfig ?? false
+			};
 		}
 
 		/// <summary>
@@ -1141,32 +1259,35 @@ namespace NuGroom
 				state.Feeds.Add(new Feed("NuGet.org", "https://api.nuget.org/v3/index.json"));
 			}
 
-			return new ParseResult(
-				Config: azConfig,
-				ExclusionList: exclusionList,
-				ResolveNuGet: state.ResolveNuGet ?? true,
-				ShowDetailedInfo: state.ShowDetailedInfo ?? false,
-				IgnoreRenovate: state.IgnoreRenovate ?? false,
-				Feeds: state.Feeds,
-				ExportPackagesPath: state.ExportPackagesPath,
-				ExportWarningsPath: state.ExportWarningsPath,
-				ExportRecommendationsPath: state.ExportRecommendationsPath,
-				ExportSbomPath: state.ExportSbomPath,
-				ExportFormat: state.ExportFormat ?? Configuration.ExportFormat.Json,
-				FeedAuth: state.FeedAuth,
-				VersionWarningConfig: state.VersionWarningConfig,
-				UpdateConfig: state.UpdateConfig,
-				SyncConfigs: state.SyncConfigs,
-				ExportVulnerabilitiesPath: state.ExportVulnerabilitiesPath,
-				IncludePackagesConfig: state.IncludePackagesConfig ?? false,
-				MigrateToCpm: state.MigrateToCpm,
-				PerProject: state.PerProject,
-				VulnerabilityConfig: state.VulnerabilityConfig,
-				LocalPaths: state.LocalPaths.Count > 0 ? state.LocalPaths : null,
-				ExcludeProjectPatterns: state.ExcludeProjectPatterns.Count > 0 ? state.ExcludeProjectPatterns : null,
-				IncludeProjectPatterns: state.IncludeProjectPatterns.Count > 0 ? state.IncludeProjectPatterns : null,
-				CaseSensitiveProjectFilters: state.CaseSensitiveProjectFilters ?? false,
-				MinAgeDays: state.MinAgeDays);
+			return new ParseResult
+			{
+				Config = azConfig,
+				ExclusionList = exclusionList,
+				ResolveNuGet = state.ResolveNuGet ?? true,
+				ShowDetailedInfo = state.ShowDetailedInfo ?? false,
+				IgnoreRenovate = state.IgnoreRenovate ?? false,
+				Feeds = state.Feeds,
+				ExportPackagesPath = state.ExportPackagesPath,
+				ExportWarningsPath = state.ExportWarningsPath,
+				ExportRecommendationsPath = state.ExportRecommendationsPath,
+				ExportSbomPath = state.ExportSbomPath,
+				ExportFormat = state.ExportFormat ?? Configuration.ExportFormat.Json,
+				FeedAuth = state.FeedAuth,
+				VersionWarningConfig = state.VersionWarningConfig,
+				UpdateConfig = state.UpdateConfig,
+				SyncConfigs = state.SyncConfigs,
+				ExportVulnerabilitiesPath = state.ExportVulnerabilitiesPath,
+				IncludePackagesConfig = state.IncludePackagesConfig ?? false,
+				MigrateToCpm = state.MigrateToCpm,
+				PerProject = state.PerProject,
+				VulnerabilityConfig = state.VulnerabilityConfig,
+				LocalPaths = state.LocalPaths.Count > 0 ? state.LocalPaths : null,
+				ExcludeProjectPatterns = state.ExcludeProjectPatterns.Count > 0 ? state.ExcludeProjectPatterns : null,
+				IncludeProjectPatterns = state.IncludeProjectPatterns.Count > 0 ? state.IncludeProjectPatterns : null,
+				CaseSensitiveProjectFilters = state.CaseSensitiveProjectFilters ?? false,
+				MinAgeDays = state.MinAgeDays,
+				ListVulnerabilities = state.ListVulnerabilities
+			};
 		}
 
 		/// <summary>
@@ -1248,6 +1369,7 @@ namespace NuGroom
 			Console.WriteLine("                               (only valid with --migrate-to-cpm)");
 			Console.WriteLine();
 			Console.WriteLine("Vulnerability Scanning Options:");
+			Console.WriteLine("  --list-vulnerabilities       Scan all packages for vulnerabilities and report only if any are found");
 			Console.WriteLine("  --skip-vuln                  Disable OSV.dev vulnerability database queries");
 			Console.WriteLine("  --no-vuln-cache              Disable local vulnerability cache");
 			Console.WriteLine("  --vuln-cache-path <path>     Path for the vulnerability cache file (default: .nugroom/vuln-cache.json)");

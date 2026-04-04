@@ -1,6 +1,5 @@
-using NuGroom.Configuration;
-
 using System.Text.RegularExpressions;
+using NuGroom.Configuration;
 
 namespace NuGroom
 {

@@ -29,8 +29,17 @@ namespace NuGroom.Configuration
 	/// </summary>
 	public class PackageWarningRule
 	{
+		/// <summary>
+		/// Gets or sets the name of the NuGet package.
+		/// </summary>
 		public string PackageName { get; set; } = string.Empty;
 
+		/// <summary>
+		/// Gets or sets the warning level associated with the detected package version.
+		/// </summary>
+		/// <remarks>Use this property to determine the severity of a version-related issue, such as whether a package
+		/// is outdated, deprecated, or vulnerable. The value is serialized as a string when using JSON
+		/// serialization.</remarks>
 		[JsonConverter(typeof(JsonStringEnumConverter))]
 		public VersionWarningLevel Level { get; set; }
 	}
@@ -312,9 +321,9 @@ namespace NuGroom.Configuration
 		/// </summary>
 		public void EnableAll()
 		{
-			IncrementVersion         = true;
+			IncrementVersion = true;
 			IncrementAssemblyVersion = true;
-			IncrementFileVersion     = true;
+			IncrementFileVersion = true;
 		}
 	}
 }

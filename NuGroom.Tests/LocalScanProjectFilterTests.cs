@@ -1,4 +1,4 @@
-using NuGroom.Configuration;
+﻿using NuGroom.Configuration;
 using NuGroom.Nuget;
 using NuGroom.Workflows;
 
@@ -108,25 +108,27 @@ namespace NuGroom.Tests
 			List<string>? excludeProjectPatterns = null,
 			List<string>? includeProjectPatterns = null)
 		{
-			return new ParseResult(
-				Config: null,
-				ExclusionList: PackageReferenceExtractor.ExclusionList.CreateEmpty(),
-				ResolveNuGet: false,
-				ShowDetailedInfo: false,
-				IgnoreRenovate: true,
-				Feeds: new List<Feed>(),
-				ExportPackagesPath: null,
-				ExportWarningsPath: null,
-				ExportRecommendationsPath: null,
-				ExportSbomPath: null,
-				ExportFormat: ExportFormat.Json,
-				FeedAuth: new List<FeedAuth>(),
-				VersionWarningConfig: null,
-				UpdateConfig: null,
-				SyncConfigs: new List<SyncConfig>(),
-				LocalPaths: paths,
-				ExcludeProjectPatterns: excludeProjectPatterns,
-				IncludeProjectPatterns: includeProjectPatterns);
+			return new ParseResult
+			{
+				Config = null,
+				ExclusionList = PackageReferenceExtractor.ExclusionList.CreateEmpty(),
+				ResolveNuGet = false,
+				ShowDetailedInfo = false,
+				IgnoreRenovate = true,
+				Feeds = new List<Feed>(),
+				ExportPackagesPath = null,
+				ExportWarningsPath = null,
+				ExportRecommendationsPath = null,
+				ExportSbomPath = null,
+				ExportFormat = ExportFormat.Json,
+				FeedAuth = new List<FeedAuth>(),
+				VersionWarningConfig = null,
+				UpdateConfig = null,
+				SyncConfigs = new List<SyncConfig>(),
+				LocalPaths = paths,
+				ExcludeProjectPatterns = excludeProjectPatterns,
+				IncludeProjectPatterns = includeProjectPatterns
+			};
 		}
 	}
 }

@@ -98,7 +98,7 @@ namespace NuGroom.Tests
 			result.ResolveNuGet.ShouldBeTrue();
 			result.ShowDetailedInfo.ShouldBeFalse();
 			result.IgnoreRenovate.ShouldBeFalse();
-			
+
 			// Default feed should be added
 			result.Feeds.ShouldNotBeEmpty();
 			result.Feeds.Count.ShouldBe(1);
@@ -481,7 +481,7 @@ namespace NuGroom.Tests
 			var result = CommandLineParser.Parse(args);
 
 			result.UpdateConfig.ShouldNotBeNull();
-          result.UpdateConfig.IsRequested.ShouldBeFalse();
+			result.UpdateConfig.IsRequested.ShouldBeFalse();
 			result.UpdateConfig.DryRun.ShouldBeTrue();
 		}
 
@@ -645,8 +645,8 @@ namespace NuGroom.Tests
 			var config = new ToolConfig
 			{
 				Organization = "https://dev.azure.com/org",
-				Token        = "token",
-				Update       = new UpdateConfig { DryRun = true }
+				Token = "token",
+				Update = new UpdateConfig { DryRun = true }
 			};
 			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
 
@@ -678,10 +678,10 @@ namespace NuGroom.Tests
 			var config = new ToolConfig
 			{
 				Organization = "https://dev.azure.com/fileorg",
-				Token        = "file-token",
-				Project      = "FileProject",
-				MaxRepos     = 42,
-				Detailed     = true
+				Token = "file-token",
+				Project = "FileProject",
+				MaxRepos = 42,
+				Detailed = true
 			};
 			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
 
@@ -702,8 +702,8 @@ namespace NuGroom.Tests
 			var config = new ToolConfig
 			{
 				Organization = "https://dev.azure.com/fileorg",
-				Token        = "file-token",
-				Project      = "FileProject"
+				Token = "file-token",
+				Project = "FileProject"
 			};
 			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
 
@@ -732,8 +732,8 @@ namespace NuGroom.Tests
 			var config = new ToolConfig
 			{
 				Organization = "https://dev.azure.com/org",
-				Token        = "token",
-				Feeds        = [new Feed("ConfigFeed", "https://configfeed/index.json")]
+				Token = "token",
+				Feeds = [new Feed("ConfigFeed", "https://configfeed/index.json")]
 			};
 			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
 
@@ -751,8 +751,8 @@ namespace NuGroom.Tests
 			var configPath = Path.Combine(Path.GetTempPath(), $"nugroom-test-{Guid.NewGuid()}.json");
 			var config = new ToolConfig
 			{
-				Organization    = "https://dev.azure.com/org",
-				Token           = "token",
+				Organization = "https://dev.azure.com/org",
+				Token = "token",
 				ExcludePrefixes = ["FilePrefix."],
 				ExcludePackages = ["FilePackage"]
 			};
@@ -773,11 +773,11 @@ namespace NuGroom.Tests
 			var config = new ToolConfig
 			{
 				Organization = "https://dev.azure.com/org",
-				Token        = "token",
-				Update       = new UpdateConfig
+				Token = "token",
+				Update = new UpdateConfig
 				{
-					Scope              = UpdateScope.Minor,
-					DryRun             = false,
+					Scope = UpdateScope.Minor,
+					DryRun = false,
 					SourcePackagesOnly = true
 				}
 			};
@@ -797,11 +797,11 @@ namespace NuGroom.Tests
 			var config = new ToolConfig
 			{
 				Organization = "https://dev.azure.com/org",
-				Token        = "token",
-				Update       = new UpdateConfig
+				Token = "token",
+				Update = new UpdateConfig
 				{
 					IsRequested = true,
-					DryRun      = false
+					DryRun = false
 				}
 			};
 			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
@@ -819,8 +819,8 @@ namespace NuGroom.Tests
 			var config = new ToolConfig
 			{
 				Organization = "https://dev.azure.com/org",
-				Token        = "token",
-				FeedAuth     = [new FeedAuth("FileFeed", "user", "pat")]
+				Token = "token",
+				FeedAuth = [new FeedAuth("FileFeed", "user", "pat")]
 			};
 			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
 
@@ -836,8 +836,8 @@ namespace NuGroom.Tests
 			var configPath = Path.Combine(Path.GetTempPath(), $"nugroom-test-{Guid.NewGuid()}.json");
 			var config = new ToolConfig
 			{
-				Organization        = "https://dev.azure.com/org",
-				Token               = "token",
+				Organization = "https://dev.azure.com/org",
+				Token = "token",
 				ExcludeRepositories = ["Legacy-.*"],
 				IncludeRepositories = ["Active-.*"]
 			};
@@ -846,42 +846,42 @@ namespace NuGroom.Tests
 			var result = CommandLineParser.Parse(["--config", configPath]);
 
 			result.Config.ShouldNotBeNull();
-				result.Config.ExcludeRepositories.ShouldContain("Legacy-.*");
-				result.Config.IncludeRepositories.ShouldContain("Active-.*");
-			}
+			result.Config.ExcludeRepositories.ShouldContain("Legacy-.*");
+			result.Config.IncludeRepositories.ShouldContain("Active-.*");
+		}
 
-			[Test]
-			public void WhenCliIncludeRepoProvidedThenConfigFileReposAreReplaced()
-			{
-				var configPath = Path.Combine(Path.GetTempPath(), $"nugroom-test-{Guid.NewGuid()}.json");
-				var config = new ToolConfig
-				{
-					Organization        = "https://dev.azure.com/org",
-					Token               = "token",
-					IncludeRepositories = ["ConfigRepo-A", "ConfigRepo-B"]
-				};
-				File.WriteAllText(configPath, JsonSerializer.Serialize(config));
-
-				var result = CommandLineParser.Parse(["--config", configPath, "--include-repo", "CliRepo-X"]);
-
-				result.Config.ShouldNotBeNull();
-				result.Config.IncludeRepositories.ShouldBe(["CliRepo-X"]);
-			}
-
-			[Test]
-			public void WhenConfigFileHasBooleanSettingsThenTheyAreApplied()
+		[Test]
+		public void WhenCliIncludeRepoProvidedThenConfigFileReposAreReplaced()
 		{
 			var configPath = Path.Combine(Path.GetTempPath(), $"nugroom-test-{Guid.NewGuid()}.json");
 			var config = new ToolConfig
 			{
-				Organization           = "https://dev.azure.com/org",
-				Token                  = "token",
-				IncludeArchived        = true,
-				ResolveNuGet           = false,
-				NoDefaultExclusions    = true,
-				CaseSensitive          = true,
+				Organization = "https://dev.azure.com/org",
+				Token = "token",
+				IncludeRepositories = ["ConfigRepo-A", "ConfigRepo-B"]
+			};
+			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
+
+			var result = CommandLineParser.Parse(["--config", configPath, "--include-repo", "CliRepo-X"]);
+
+			result.Config.ShouldNotBeNull();
+			result.Config.IncludeRepositories.ShouldBe(["CliRepo-X"]);
+		}
+
+		[Test]
+		public void WhenConfigFileHasBooleanSettingsThenTheyAreApplied()
+		{
+			var configPath = Path.Combine(Path.GetTempPath(), $"nugroom-test-{Guid.NewGuid()}.json");
+			var config = new ToolConfig
+			{
+				Organization = "https://dev.azure.com/org",
+				Token = "token",
+				IncludeArchived = true,
+				ResolveNuGet = false,
+				NoDefaultExclusions = true,
+				CaseSensitive = true,
 				CaseSensitiveProjectFilters = true,
-				IgnoreRenovate         = true
+				IgnoreRenovate = true
 			};
 			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
 
@@ -903,8 +903,8 @@ namespace NuGroom.Tests
 			var config = new ToolConfig
 			{
 				Organization = "https://dev.azure.com/org",
-				Token        = "token",
-				Update       = new UpdateConfig { DryRun = false, Scope = UpdateScope.Major }
+				Token = "token",
+				Update = new UpdateConfig { DryRun = false, Scope = UpdateScope.Major }
 			};
 			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
 
@@ -912,37 +912,37 @@ namespace NuGroom.Tests
 				["--config", configPath, "--dry-run"]);
 
 			result.UpdateConfig.ShouldNotBeNull();
-				result.UpdateConfig.DryRun.ShouldBeTrue();
-			}
+			result.UpdateConfig.DryRun.ShouldBeTrue();
+		}
 
-          [Test]
-          public void WhenConfigFileDryRunTrueAndCliUpdateReferencesThenDryRunIsStillTrue()
-			{
-				var configPath = Path.Combine(Path.GetTempPath(), $"nugroom-test-{Guid.NewGuid()}.json");
-				var config = new ToolConfig
-				{
-					Organization = "https://dev.azure.com/org",
-					Token        = "token",
-					Update       = new UpdateConfig { DryRun = true, Scope = UpdateScope.Minor }
-				};
-				File.WriteAllText(configPath, JsonSerializer.Serialize(config));
-
-				var result = CommandLineParser.Parse(
-					["--config", configPath, "--update-references"]);
-
-				result.UpdateConfig.ShouldNotBeNull();
-               result.UpdateConfig.DryRun.ShouldBeTrue();
-			}
-
-			[Test]
-			public void WhenConfigFileCliUpdateScopeOverridesFileScope()
+		[Test]
+		public void WhenConfigFileDryRunTrueAndCliUpdateReferencesThenDryRunIsStillTrue()
 		{
 			var configPath = Path.Combine(Path.GetTempPath(), $"nugroom-test-{Guid.NewGuid()}.json");
 			var config = new ToolConfig
 			{
 				Organization = "https://dev.azure.com/org",
-				Token        = "token",
-				Update       = new UpdateConfig { Scope = UpdateScope.Major }
+				Token = "token",
+				Update = new UpdateConfig { DryRun = true, Scope = UpdateScope.Minor }
+			};
+			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
+
+			var result = CommandLineParser.Parse(
+				["--config", configPath, "--update-references"]);
+
+			result.UpdateConfig.ShouldNotBeNull();
+			result.UpdateConfig.DryRun.ShouldBeTrue();
+		}
+
+		[Test]
+		public void WhenConfigFileCliUpdateScopeOverridesFileScope()
+		{
+			var configPath = Path.Combine(Path.GetTempPath(), $"nugroom-test-{Guid.NewGuid()}.json");
+			var config = new ToolConfig
+			{
+				Organization = "https://dev.azure.com/org",
+				Token = "token",
+				Update = new UpdateConfig { Scope = UpdateScope.Major }
 			};
 			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
 
@@ -960,13 +960,13 @@ namespace NuGroom.Tests
 			var config = new ToolConfig
 			{
 				Organization = "https://dev.azure.com/org",
-				Token        = "token",
-				Update       = new UpdateConfig
+				Token = "token",
+				Update = new UpdateConfig
 				{
-					FeatureBranchName  = "nugroom/custom-branch",
+					FeatureBranchName = "nugroom/custom-branch",
 					SourceBranchPattern = "develop/*",
 					TargetBranchPattern = "release/*",
-					SourcePackagesOnly  = true
+					SourcePackagesOnly = true
 				}
 			};
 			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
@@ -988,10 +988,10 @@ namespace NuGroom.Tests
 			var config = new ToolConfig
 			{
 				Organization = "https://dev.azure.com/org",
-				Token        = "token",
-				Update       = new UpdateConfig
+				Token = "token",
+				Update = new UpdateConfig
 				{
-					FeatureBranchName   = "nugroom/config-branch",
+					FeatureBranchName = "nugroom/config-branch",
 					SourceBranchPattern = "develop/*",
 					TargetBranchPattern = "release/*"
 				}
@@ -1016,9 +1016,9 @@ namespace NuGroom.Tests
 			var configPath = Path.Combine(Path.GetTempPath(), $"nugroom-test-{Guid.NewGuid()}.json");
 			var config = new ToolConfig
 			{
-				Organization    = "https://dev.azure.com/org",
-				Token           = "token",
-				ExportPackages  = "file-output.json"
+				Organization = "https://dev.azure.com/org",
+				Token = "token",
+				ExportPackages = "file-output.json"
 			};
 			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
 
@@ -1117,11 +1117,11 @@ namespace NuGroom.Tests
 			var config = new ToolConfig
 			{
 				Organization = "https://dev.azure.com/org",
-				Token        = "token",
-				Update       = new UpdateConfig
+				Token = "token",
+				Update = new UpdateConfig
 				{
-					Scope              = UpdateScope.Minor,
-					RequiredReviewers  = ["file-reviewer@example.com"]
+					Scope = UpdateScope.Minor,
+					RequiredReviewers = ["file-reviewer@example.com"]
 				}
 			};
 			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
@@ -1165,8 +1165,8 @@ namespace NuGroom.Tests
 			var configPath = Path.Combine(Path.GetTempPath(), $"nugroom-test-{Guid.NewGuid()}.json");
 			var config = new ToolConfig
 			{
-				Organization    = "https://dev.azure.com/org",
-				Token           = "token",
+				Organization = "https://dev.azure.com/org",
+				Token = "token",
 				VersionWarnings = new VersionWarningConfig()
 			};
 			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
@@ -1184,8 +1184,8 @@ namespace NuGroom.Tests
 			var configPath = Path.Combine(Path.GetTempPath(), $"nugroom-test-{Guid.NewGuid()}.json");
 			var config = new ToolConfig
 			{
-				Organization          = "https://dev.azure.com/org",
-				Token                 = "token",
+				Organization = "https://dev.azure.com/org",
+				Token = "token",
 				ExcludeProjectPatterns = [".*\\.Tests\\.csproj"]
 			};
 			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
@@ -1204,8 +1204,8 @@ namespace NuGroom.Tests
 			var configPath = Path.Combine(Path.GetTempPath(), $"nugroom-test-{Guid.NewGuid()}.json");
 			var config = new ToolConfig
 			{
-				Organization    = "https://dev.azure.com/org",
-				Token           = "token",
+				Organization = "https://dev.azure.com/org",
+				Token = "token",
 				ExcludePatterns = ["^Test\\..*"]
 			};
 			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
@@ -1246,8 +1246,8 @@ namespace NuGroom.Tests
 			var config = new ToolConfig
 			{
 				Organization = "https://dev.azure.com/org",
-				Token        = "token",
-				Update       = new UpdateConfig { TagCommits = true }
+				Token = "token",
+				Update = new UpdateConfig { TagCommits = true }
 			};
 			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
 
@@ -1264,8 +1264,8 @@ namespace NuGroom.Tests
 			var config = new ToolConfig
 			{
 				Organization = "https://dev.azure.com/org",
-				Token        = "token",
-				Update       = new UpdateConfig { TagCommits = false }
+				Token = "token",
+				Update = new UpdateConfig { TagCommits = false }
 			};
 			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
 
@@ -1362,11 +1362,11 @@ namespace NuGroom.Tests
 			var configPath = Path.Combine(Path.GetTempPath(), $"nugroom-test-{Guid.NewGuid()}.json");
 			var config = new ToolConfig
 			{
-				Organization       = "https://dev.azure.com/org",
-				Token              = "token",
-				ExportWarnings     = "file-warnings.json",
+				Organization = "https://dev.azure.com/org",
+				Token = "token",
+				ExportWarnings = "file-warnings.json",
 				ExportRecommendations = "file-recs.json",
-				ExportFormat       = ExportFormat.Csv
+				ExportFormat = ExportFormat.Csv
 			};
 			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
 
@@ -1384,7 +1384,7 @@ namespace NuGroom.Tests
 			var config = new ToolConfig
 			{
 				Organization = "https://dev.azure.com/org",
-				Token        = "token",
+				Token = "token",
 				ExportFormat = ExportFormat.Csv
 			};
 			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
@@ -1663,7 +1663,7 @@ namespace NuGroom.Tests
 
 			result.LocalPaths.ShouldNotBeNull();
 			result.UpdateConfig.ShouldNotBeNull();
-            result.UpdateConfig!.IsRequested.ShouldBeFalse();
+			result.UpdateConfig!.IsRequested.ShouldBeFalse();
 			result.UpdateConfig.DryRun.ShouldBeTrue();
 		}
 
@@ -1837,8 +1837,8 @@ namespace NuGroom.Tests
 			var config = new ToolConfig
 			{
 				Organization = "https://dev.azure.com/org",
-				Token        = "token",
-				MinAgeDays   = 14
+				Token = "token",
+				MinAgeDays = 14
 			};
 			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
 
@@ -1854,8 +1854,8 @@ namespace NuGroom.Tests
 			var config = new ToolConfig
 			{
 				Organization = "https://dev.azure.com/org",
-				Token        = "token",
-				MinAgeDays   = 14
+				Token = "token",
+				MinAgeDays = 14
 			};
 			File.WriteAllText(configPath, JsonSerializer.Serialize(config));
 

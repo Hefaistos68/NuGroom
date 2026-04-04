@@ -358,6 +358,40 @@ Summary sections list all Deprecated, Outdated, and Vulnerable packages with det
 
 ---
 
+## Vulnerability-Only Scan
+
+Use `--list-vulnerabilities` to scan all packages exclusively for known vulnerabilities without making any changes. This mode performs a full package scan (local or Azure DevOps), runs vulnerability checks against NuGet feed advisories and the OSV.dev database, and reports only the vulnerable packages.
+
+### Behavior
+
+- Scans packages identically to a normal scan (including NuGet resolution and OSV queries)
+- **No updates, migrations, syncs, or other modifications** are performed regardless of other flags
+- Prints a summary grouped by package, showing advisory details and affected projects
+- Exits with code **0** if no vulnerabilities are found, or **1** if any are detected
+
+### Use Cases
+
+- **Security audits** — quick vulnerability check across all projects
+- **CI/CD pipeline gates** — fail a build step when vulnerable packages are detected
+- **Pre-deployment checks** — verify no known vulnerabilities before release
+
+### Examples
+
+```bash
+# Local vulnerability scan
+nugroom --paths ./src --list-vulnerabilities
+
+# Azure DevOps vulnerability scan
+nugroom --config settings.json --list-vulnerabilities
+
+# With exported report for CI artifacts
+nugroom --paths ./src --list-vulnerabilities --export-vulnerabilities vuln-report.json
+```
+
+See [Vulnerability Scanning](vulnerability.md) for full details on data sources, caching, and configuration.
+
+---
+
 ## Internal Package Source Detection
 
 Cross-references packages not found on public feeds with project sources:

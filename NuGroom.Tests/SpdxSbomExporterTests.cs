@@ -1,9 +1,7 @@
+using System.Text.Json;
 using NuGroom.Nuget;
 using NuGroom.Reporting;
-
 using Shouldly;
-
-using System.Text.Json;
 
 namespace NuGroom.Tests
 {

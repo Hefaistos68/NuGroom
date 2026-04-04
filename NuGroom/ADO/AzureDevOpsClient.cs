@@ -1,12 +1,11 @@
+using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.TeamFoundation.Core.WebApi;
 using Microsoft.TeamFoundation.SourceControl.WebApi;
 using Microsoft.VisualStudio.Services.Common;
 using Microsoft.VisualStudio.Services.Identity;
 using Microsoft.VisualStudio.Services.Identity.Client;
 using Microsoft.VisualStudio.Services.WebApi;
-
-using System.Text;
-using System.Text.RegularExpressions;
 
 namespace NuGroom.ADO
 {
@@ -73,13 +72,13 @@ namespace NuGroom.ADO
 					var includeOptions = _config.CaseSensitiveProjectFilters ? RegexOptions.Compiled : (RegexOptions.Compiled | RegexOptions.IgnoreCase);
 					foreach (var pattern in _config.IncludeProjectPatterns)
 					{
-						try 
-						{ 
-							_includeProjectRegexes.Add(new Regex(pattern, includeOptions, TimeSpan.FromSeconds(2))); 
+						try
+						{
+							_includeProjectRegexes.Add(new Regex(pattern, includeOptions, TimeSpan.FromSeconds(2)));
 						}
-						catch (Exception ex) 
-						{ 
-							Logger.Warning($"Invalid include-project regex '{pattern}': {ex.Message}"); 
+						catch (Exception ex)
+						{
+							Logger.Warning($"Invalid include-project regex '{pattern}': {ex.Message}");
 						}
 					}
 

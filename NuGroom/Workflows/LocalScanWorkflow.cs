@@ -2,7 +2,6 @@ using System.Text.RegularExpressions;
 
 using NuGroom.Configuration;
 using NuGroom.Nuget;
-using NuGroom.Vulnerability;
 
 namespace NuGroom.Workflows
 {
@@ -71,7 +70,7 @@ namespace NuGroom.Workflows
 						projectFile.FullName,
 						projectName: null);
 
-					var cpmResult = FindNearestCpmResult(projectFile.FullName, cpmLookup);
+					var cpmResult = ScanHelper.FindNearestCpmResult(projectFile.FullName, cpmLookup);
 
 					if (cpmResult != null && cpmResult.ManagePackageVersionsCentrally)
 					{
@@ -97,7 +96,7 @@ namespace NuGroom.Workflows
 				ProcessPackagesConfigFiles(managementFiles, projectFilePaths, extractor, tempReferences);
 			}
 
-			var allPackageReferences = await EnrichWithNuGetInfoAsync(tempReferences, nugetResolver, parseResult, cancellationToken);
+			var allPackageReferences = await ScanHelper.EnrichWithNuGetInfoAsync(tempReferences, nugetResolver, parseResult.ResolveNuGet, parseResult.VulnerabilityConfig, cancellationToken);
 
 			PackageReferenceExtractor.PrintPackageReferences(
 				allPackageReferences,
@@ -114,7 +113,11 @@ namespace NuGroom.Workflows
 				GetPinnedLookup(parseResult),
 				parseResult.VersionWarningConfig);
 
-			return new ScanResult(allPackageReferences, new Dictionary<string, RenovateOverrides>());
+			return new ScanResult
+			{
+				References = allPackageReferences,
+				RenovateOverrides = new Dictionary<string, RenovateOverrides>()
+			};
 		}
 
 		/// <summary>
@@ -284,57 +287,6 @@ namespace NuGroom.Workflows
 		}
 
 		/// <summary>
-		/// Finds the nearest <c>Directory.Packages.props</c> for a project file by walking up the directory tree.
-		/// </summary>
-		private static CpmPackageExtractor.CpmParseResult? FindNearestCpmResult(
-			string projectPath,
-			List<CpmPackageExtractor.CpmParseResult> cpmResults)
-		{
-			if (cpmResults.Count == 0)
-			{
-				return null;
-			}
-
-			var dirLookup = new Dictionary<string, CpmPackageExtractor.CpmParseResult>(StringComparer.OrdinalIgnoreCase);
-
-			foreach (var cpm in cpmResults)
-			{
-				if (cpm.FilePath == null)
-				{
-					continue;
-				}
-
-				var dir = Path.GetDirectoryName(cpm.FilePath);
-
-				if (dir != null)
-				{
-					dirLookup[dir] = cpm;
-				}
-			}
-
-			var current = Path.GetDirectoryName(projectPath);
-
-			while (!string.IsNullOrEmpty(current))
-			{
-				if (dirLookup.TryGetValue(current, out var match))
-				{
-					return match;
-				}
-
-				var parent = Path.GetDirectoryName(current);
-
-				if (parent == current)
-				{
-					break;
-				}
-
-				current = parent;
-			}
-
-			return null;
-		}
-
-		/// <summary>
 		/// Processes <c>packages.config</c> files from the management files list,
 		/// associating each with its co-located project file.
 		/// </summary>
@@ -392,103 +344,6 @@ namespace NuGroom.Workflows
 					ConsoleWriter.Out.WriteLine($"  Warning: Failed to process {pkgConfigFile.FullName}: {ex.Message}");
 				}
 			}
-		}
-
-		/// <summary>
-		/// Enriches package references with NuGet metadata when resolution is enabled.
-		/// </summary>
-		private static async Task<List<PackageReferenceExtractor.PackageReference>> EnrichWithNuGetInfoAsync(
-			List<PackageReferenceExtractor.PackageReference> tempReferences,
-			NuGetPackageResolver? nugetResolver,
-			ParseResult parseResult,
-			CancellationToken cancellationToken = default)
-		{
-			if (!parseResult.ResolveNuGet || nugetResolver == null || !tempReferences.Any())
-			{
-				return new List<PackageReferenceExtractor.PackageReference>(tempReferences);
-			}
-
-			ConsoleWriter.Out.WriteLine("Resolving NuGet package information...");
-			var uniquePackages = tempReferences
-				.Select(pr => pr.PackageName)
-				.Distinct(StringComparer.OrdinalIgnoreCase)
-				.ToList();
-
-			var nugetInfos = await nugetResolver.ResolvePackagesAsync(uniquePackages, tempReferences, cancellationToken: cancellationToken);
-
-			var aggregator = BuildVulnerabilityAggregator(parseResult.VulnerabilityConfig);
-
-			if (aggregator != null)
-			{
-				using (aggregator)
-				{
-					await aggregator.EnrichPackageInfosAsync(nugetInfos, tempReferences, cancellationToken);
-				}
-			}
-
-			var result = new List<PackageReferenceExtractor.PackageReference>();
-
-			foreach (var packageRef in tempReferences)
-			{
-				if (nugetInfos.TryGetValue(packageRef.PackageName, out var nugetInfo))
-				{
-					result.Add(packageRef with { NuGetInfo = nugetInfo });
-				}
-				else
-				{
-					result.Add(packageRef);
-				}
-			}
-
-			return result;
-		}
-
-		/// <summary>
-		/// Builds a <see cref="VulnerabilityAggregator"/> from configuration. Returns <c>null</c> when no sources are enabled.
-		/// </summary>
-		private static VulnerabilityAggregator? BuildVulnerabilityAggregator(VulnerabilityConfig? config)
-		{
-			config ??= new VulnerabilityConfig();
-
-			var sources = new List<IVulnerabilitySource>();
-
-			if (config.OsvEnabled)
-			{
-				HttpClient? httpClient = null;
-
-				if (string.IsNullOrWhiteSpace(config.OsvBaseUrl))
-				{
-					httpClient = new HttpClient();
-				}
-				else if (Uri.TryCreate(config.OsvBaseUrl, UriKind.Absolute, out var baseUri))
-				{
-					httpClient = new HttpClient { BaseAddress = baseUri };
-				}
-				else
-				{
-					Logger.Warning($"OSV is enabled but OsvBaseUrl '{config.OsvBaseUrl}' is not a valid absolute URI. OSV will be disabled for this run.");
-				}
-
-				if (httpClient != null)
-				{
-					sources.Add(new OsvVulnerabilitySource(httpClient));
-				}
-			}
-
-			if (sources.Count == 0)
-			{
-				return null;
-			}
-
-			VulnerabilityCache? cache = null;
-
-			if (config.CacheEnabled)
-			{
-				var ttl = TimeSpan.FromHours(Math.Max(1, config.CacheTtlHours));
-				cache = new VulnerabilityCache(config.CachePath, ttl);
-			}
-
-			return new VulnerabilityAggregator(sources, cache);
 		}
 
 		/// <summary>

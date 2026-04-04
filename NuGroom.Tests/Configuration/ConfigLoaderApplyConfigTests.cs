@@ -1,6 +1,4 @@
 using NuGroom.Configuration;
-
-using NUnit.Framework;
 using Shouldly;
 
 namespace NuGroom.Tests.Configuration
@@ -46,12 +44,12 @@ namespace NuGroom.Tests.Configuration
 		{
 			var config = new ToolConfig
 			{
-				IncludeArchived      = true,
-				ResolveNuGet         = false,
-				Detailed             = true,
-				NoDefaultExclusions  = true,
-				CaseSensitive        = true,
-				IgnoreRenovate       = true,
+				IncludeArchived = true,
+				ResolveNuGet = false,
+				Detailed = true,
+				NoDefaultExclusions = true,
+				CaseSensitive = true,
+				IgnoreRenovate = true,
 				IncludePackagesConfig = true
 			};
 
@@ -73,14 +71,14 @@ namespace NuGroom.Tests.Configuration
 		{
 			var config = new ToolConfig
 			{
-				ExcludeRepositories   = ["Legacy-.*"],
-				IncludeRepositories   = ["Active-.*"],
-				ExcludePrefixes       = ["FilePrefix"],
-				ExcludePackages       = ["FilePackage"],
-				ExcludePatterns       = ["**/obj/**"],
+				ExcludeRepositories = ["Legacy-.*"],
+				IncludeRepositories = ["Active-.*"],
+				ExcludePrefixes = ["FilePrefix"],
+				ExcludePackages = ["FilePackage"],
+				ExcludePatterns = ["**/obj/**"],
 				ExcludeProjectPatterns = ["*.Tests.csproj"],
-				Feeds                 = [new Feed("ConfigFeed", "https://config/feed")],
-				FeedAuth              = [new FeedAuth("ConfigFeed", "user", "pat")]
+				Feeds = [new Feed("ConfigFeed", "https://config/feed")],
+				FeedAuth = [new FeedAuth("ConfigFeed", "user", "pat")]
 			};
 
 			var context = new ApplyConfigContext();
@@ -105,11 +103,11 @@ namespace NuGroom.Tests.Configuration
 		{
 			var config = new ToolConfig
 			{
-				ExportPackages        = "packages.json",
-				ExportWarnings        = "warnings.json",
+				ExportPackages = "packages.json",
+				ExportWarnings = "warnings.json",
 				ExportRecommendations = "recs.json",
-				ExportSbom            = "sbom.json",
-				ExportFormat          = ExportFormat.Csv
+				ExportSbom = "sbom.json",
+				ExportFormat = ExportFormat.Csv
 			};
 
 			var context = new ApplyConfigContext();

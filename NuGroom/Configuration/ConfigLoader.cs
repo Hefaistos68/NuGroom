@@ -41,15 +41,15 @@ namespace NuGroom.Configuration
 		/// </summary>
 		public ApplyConfigContext()
 		{
-			Feeds = new List<Feed>();
-			ExcludePrefixes = new List<string>();
-			ExcludePackages = new List<string>();
-			ExcludePatterns = new List<string>();
-			FeedAuth = new List<FeedAuth>();
+			Feeds                 = new List<Feed>();
+			ExcludePrefixes       = new List<string>();
+			ExcludePackages       = new List<string>();
+			ExcludePatterns       = new List<string>();
+			FeedAuth              = new List<FeedAuth>();
 			ExcludeCsprojPatterns = new List<string>();
 			IncludeCsprojPatterns = new List<string>();
-			ExcludeRepositories = new List<string>();
-			IncludeRepositories = new List<string>();
+			ExcludeRepositories   = new List<string>();
+			IncludeRepositories   = new List<string>();
 		}
 
 		/// <summary>Target Azure DevOps organization.</summary>

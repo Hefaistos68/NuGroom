@@ -1,4 +1,4 @@
-using NuGroom.Configuration;
+﻿using NuGroom.Configuration;
 using NuGroom.Nuget;
 using NuGroom.Workflows;
 
@@ -100,23 +100,25 @@ namespace NuGroom.Tests
 			List<SyncConfig> syncConfigs,
 			UpdateConfig? updateConfig)
 		{
-			return new ParseResult(
-				Config: null,
-				ExclusionList: PackageReferenceExtractor.ExclusionList.CreateEmpty(),
-				ResolveNuGet: false,
-				ShowDetailedInfo: false,
-				IgnoreRenovate: true,
-				Feeds: new List<Feed>(),
-				ExportPackagesPath: null,
-				ExportWarningsPath: null,
-				ExportRecommendationsPath: null,
-				ExportSbomPath: null,
-				ExportFormat: ExportFormat.Json,
-				FeedAuth: new List<FeedAuth>(),
-				VersionWarningConfig: null,
-				UpdateConfig: updateConfig,
-				SyncConfigs: syncConfigs,
-				LocalPaths: paths);
+			return new ParseResult
+			{
+				Config = null,
+				ExclusionList = PackageReferenceExtractor.ExclusionList.CreateEmpty(),
+				ResolveNuGet = false,
+				ShowDetailedInfo = false,
+				IgnoreRenovate = true,
+				Feeds = new List<Feed>(),
+				ExportPackagesPath = null,
+				ExportWarningsPath = null,
+				ExportRecommendationsPath = null,
+				ExportSbomPath = null,
+				ExportFormat = ExportFormat.Json,
+				FeedAuth = new List<FeedAuth>(),
+				VersionWarningConfig = null,
+				UpdateConfig = updateConfig,
+				SyncConfigs = syncConfigs,
+				LocalPaths = paths
+			};
 		}
 	}
 }

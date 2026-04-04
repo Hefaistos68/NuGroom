@@ -1,8 +1,7 @@
+using System.Text;
 using NuGroom.ADO;
 using NuGroom.Configuration;
 using NuGroom.Nuget;
-
-using System.Text;
 
 namespace NuGroom.Workflows
 {

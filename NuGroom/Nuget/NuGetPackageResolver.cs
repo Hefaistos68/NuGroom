@@ -626,9 +626,9 @@ namespace NuGroom.Nuget
 					.ToList();
 
 				var latestVersion = stable.Identity.Version;
-				var published     = stable.Published;
+				var published = stable.Published;
 				var vulnerabilities = DetectVulnerabilities(stable);
-				var isVulnerable    = vulnerabilities.Count > 0;
+				var isVulnerable = vulnerabilities.Count > 0;
 
 				var url = repo.PackageSource.Source.Contains("nuget.org")
 					? $"https://www.nuget.org/packages/{packageName}" : repo.PackageSource.Source;

@@ -173,12 +173,15 @@ Version properties that do not exist in a project file are left unchanged.
 
 | Option | Description | Default |
 |--------|-------------|---------|
+| `--list-vulnerabilities` | Scan all packages for vulnerabilities and report only if any are found. No updates or other changes are made. Returns exit code 1 if vulnerabilities are found, 0 otherwise. Works in both Azure DevOps and local mode. | |
 | `--skip-vuln` | Disable OSV.dev vulnerability database queries (NuGet feed advisories still shown) | OSV enabled |
 | `--no-vuln-cache` | Disable local vulnerability result caching | Cache enabled |
 | `--vuln-cache-path <path>` | Path for the vulnerability cache file | `.nugroom/vuln-cache.json` |
 | `--export-vulnerabilities <path>` | Export vulnerability report to a separate file (format via `--export-format`) | |
 
 Vulnerability scanning is **enabled by default** when NuGet resolution is active. Use `--skip-vuln` to disable external database queries. NuGet feed-embedded advisories are always shown regardless of this flag.
+
+When `--list-vulnerabilities` is specified, the tool performs a full package scan but only reports vulnerabilities. If no vulnerabilities are found, a success message is printed and the tool exits with code 0. If vulnerabilities are found, they are grouped by package and printed with advisory details and affected projects, and the tool exits with code 1. This makes it suitable for CI/CD pipeline gates. Can be combined with `--export-vulnerabilities` to also write a report file.
 
 See [Vulnerability Scanning](vulnerability.md) for configuration file options, caching details, and data sources.
 

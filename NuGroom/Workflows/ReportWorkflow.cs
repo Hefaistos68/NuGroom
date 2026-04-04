@@ -48,7 +48,7 @@ namespace NuGroom.Workflows
 			ExportRecommendations(recommendations, parseResult.ExportRecommendationsPath, parseResult.ExportFormat);
 
 			// Vulnerability report export
-			ExportVulnerabilities(references, parseResult.ExportVulnerabilitiesPath, parseResult.ExportFormat);
+			ExportVulnerabilityReport(references, parseResult.ExportVulnerabilitiesPath, parseResult.ExportFormat);
 
 			// SPDX 3.0.0 SBOM export (always JSON-LD, independent of ExportFormat)
 			ExportSbom(references, parseResult.ExportSbomPath);
@@ -190,9 +190,12 @@ namespace NuGroom.Workflows
 		}
 
 		/// <summary>
-		/// Exports a standalone vulnerability report in the configured format
+		/// Exports a standalone vulnerability report in the configured format.
 		/// </summary>
-		private static void ExportVulnerabilities(
+		/// <param name="references">Package references that may contain vulnerability data.</param>
+		/// <param name="path">Destination file path for the exported report.</param>
+		/// <param name="format">Export format (Json or Csv).</param>
+		internal static void ExportVulnerabilityReport(
 			List<PackageReferenceExtractor.PackageReference> references, string? path, ExportFormat format)
 		{
 			if (string.IsNullOrWhiteSpace(path))

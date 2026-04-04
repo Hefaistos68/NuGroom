@@ -8,8 +8,6 @@ using NuGet.Protocol.Core.Types;
 using NuGet.Versioning;
 
 using NuGroom.Nuget;
-
-using NUnit.Framework;
 using Shouldly;
 
 namespace NuGroom.Tests.Nuget

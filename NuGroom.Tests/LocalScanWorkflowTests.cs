@@ -1,4 +1,4 @@
-using NuGroom.Configuration;
+﻿using NuGroom.Configuration;
 using NuGroom.Nuget;
 
 using Shouldly;
@@ -30,23 +30,25 @@ namespace NuGroom.Tests
 		{
 			var exclusionList = PackageReferenceExtractor.ExclusionList.CreateEmpty();
 
-			return new ParseResult(
-				Config: null,
-				ExclusionList: exclusionList,
-				ResolveNuGet: false,
-				ShowDetailedInfo: false,
-				IgnoreRenovate: true,
-				Feeds: new List<Feed>(),
-				ExportPackagesPath: null,
-				ExportWarningsPath: null,
-				ExportRecommendationsPath: null,
-				ExportSbomPath: null,
-				ExportFormat: ExportFormat.Json,
-				FeedAuth: new List<FeedAuth>(),
-				VersionWarningConfig: null,
-				UpdateConfig: null,
-				SyncConfigs: new List<SyncConfig>(),
-				LocalPaths: paths);
+			return new ParseResult
+			{
+				Config = null,
+				ExclusionList = exclusionList,
+				ResolveNuGet = false,
+				ShowDetailedInfo = false,
+				IgnoreRenovate = true,
+				Feeds = new List<Feed>(),
+				ExportPackagesPath = null,
+				ExportWarningsPath = null,
+				ExportRecommendationsPath = null,
+				ExportSbomPath = null,
+				ExportFormat = ExportFormat.Json,
+				FeedAuth = new List<FeedAuth>(),
+				VersionWarningConfig = null,
+				UpdateConfig = null,
+				SyncConfigs = new List<SyncConfig>(),
+				LocalPaths = paths
+			};
 		}
 
 		[Test]

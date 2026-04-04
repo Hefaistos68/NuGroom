@@ -391,7 +391,7 @@ namespace NuGroom.Tests
 			{
 				var cfg = new ToolConfig
 				{
-					Token   = $"$env:{varName}",
+					Token = $"$env:{varName}",
 					FeedAuth = [new FeedAuth("MyFeed", null, "$env:UNSET_FEED_PAT")]
 				};
 

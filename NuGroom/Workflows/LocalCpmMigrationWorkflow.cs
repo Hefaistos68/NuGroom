@@ -53,6 +53,11 @@ namespace NuGroom.Workflows
 			}
 		}
 
+		/// <summary>
+		/// Resolves the distinct local root directories from the provided local paths.
+		/// </summary>
+		/// <param name="localPaths">The local file or directory paths supplied by the parse result.</param>
+		/// <returns>A list of unique root directories to process.</returns>
 		private static List<string> ResolveLocalRoots(List<string>? localPaths)
 		{
 			var roots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -89,6 +94,13 @@ namespace NuGroom.Workflows
 			return roots.ToList();
 		}
 
+		/// <summary>
+		/// Generates and applies CPM migration changes for a single local root.
+		/// </summary>
+		/// <param name="root">The root directory being migrated.</param>
+		/// <param name="eligibleReferences">The eligible package references available for migration.</param>
+		/// <param name="perProject">A value indicating whether CPM files should be generated per project.</param>
+		/// <param name="isDryRun">A value indicating whether changes should only be reported.</param>
 		private static void MigrateRoot(
 			string root,
 			List<PackageReferenceExtractor.PackageReference> eligibleReferences,
@@ -127,6 +139,13 @@ namespace NuGroom.Workflows
 			ApplyFileChanges(root, migrationResult.FileChanges);
 		}
 
+		/// <summary>
+		/// Builds the normalized migration input for a local root.
+		/// </summary>
+		/// <param name="root">The root directory being migrated.</param>
+		/// <param name="referencesForRoot">The package references that belong to the root.</param>
+		/// <param name="perProject">A value indicating whether CPM files should be generated per project.</param>
+		/// <returns>The migration input containing normalized references and file contents.</returns>
 		private static LocalMigrationInput BuildMigrationInput(
 			string root,
 			List<PackageReferenceExtractor.PackageReference> referencesForRoot,
@@ -194,6 +213,12 @@ namespace NuGroom.Workflows
 			return new LocalMigrationInput(normalizedReferences, projectContents, existingPropsContents);
 		}
 
+		/// <summary>
+		/// Determines whether the specified file path is located within the given root directory.
+		/// </summary>
+		/// <param name="root">The candidate root directory.</param>
+		/// <param name="filePath">The file path to evaluate.</param>
+		/// <returns><see langword="true"/> when the file path is within the root directory; otherwise, <see langword="false"/>.</returns>
 		private static bool IsPathWithinRoot(string root, string filePath)
 		{
 			var normalizedRoot = Path.GetFullPath(root)
@@ -204,11 +229,22 @@ namespace NuGroom.Workflows
 			return normalizedFile.StartsWith(normalizedRoot, StringComparison.OrdinalIgnoreCase);
 		}
 
+		/// <summary>
+		/// Normalizes a path to use forward slash separators.
+		/// </summary>
+		/// <param name="path">The path to normalize.</param>
+		/// <returns>The normalized path.</returns>
 		private static string NormalizePath(string path)
 		{
 			return path.Replace('\\', '/');
 		}
 
+		/// <summary>
+		/// Writes a summary of the planned or applied CPM migration changes for a root.
+		/// </summary>
+		/// <param name="root">The root directory being migrated.</param>
+		/// <param name="migrationResult">The generated migration result.</param>
+		/// <param name="isDryRun">A value indicating whether the migration is a dry run.</param>
 		private static void PrintMigrationSummary(string root, CpmMigrationResult migrationResult, bool isDryRun)
 		{
 			var mode = isDryRun ? "dry-run" : "apply";
@@ -233,6 +269,11 @@ namespace NuGroom.Workflows
 			}
 		}
 
+		/// <summary>
+		/// Applies the generated file changes for a local CPM migration.
+		/// </summary>
+		/// <param name="root">The root directory receiving the file changes.</param>
+		/// <param name="fileChanges">The generated file changes to apply.</param>
 		private static void ApplyFileChanges(string root, List<CpmFileChange> fileChanges)
 		{
 			foreach (var fileChange in fileChanges)

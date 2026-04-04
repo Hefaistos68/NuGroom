@@ -13,7 +13,7 @@ namespace NuGroom
 		/// </summary>
 		/// <param name="args">Command line arguments.</param>
 		/// <returns>Zero on success, non-zero on error.</returns>
-		static async Task<int> Main(string[] args)
+		private static async Task<int> Main(string[] args)
 		{
 			using var cts = new CancellationTokenSource();
 			Console.CancelKeyPress += (_, e) =>
@@ -26,28 +26,34 @@ namespace NuGroom
 			var cancellationToken = cts.Token;
 
 			try
-			{
-				var parseResult = CommandLineParser.Parse(args);
-
-				// Local mode: Config is null but LocalPaths is populated — no ADO credentials needed
-				if (parseResult.LocalPaths is { Count: > 0 })
 				{
-					return await RunLocalScanPipelineAsync(parseResult, cancellationToken);
-				}
+					var parseResult = CommandLineParser.Parse(args);
 
-				if (parseResult.Config == null)
-				{
-					return 1;
-				}
+					// Vulnerability-only mode: scan all packages and report vulnerabilities only
+					if (parseResult.ListVulnerabilities)
+					{
+						return await ListVulnerabilitiesWorkflow.ExecuteAsync(parseResult, cancellationToken);
+					}
 
-				// Sync workflow is self-contained — skip the full scan/report pipeline
-				if (parseResult.SyncConfigs.Count > 0)
-				{
-					return await RunSyncWorkflowsAsync(parseResult, cancellationToken);
-				}
+					// Local mode: Config is null but LocalPaths is populated — no ADO credentials needed
+					if (parseResult.LocalPaths is { Count: > 0 })
+					{
+						return await RunLocalScanPipelineAsync(parseResult, cancellationToken);
+					}
 
-				return await RunScanReportUpdatePipelineAsync(parseResult, cancellationToken);
-			}
+					if (parseResult.Config == null)
+					{
+						return 1;
+					}
+
+					// Sync workflow is self-contained — skip the full scan/report pipeline
+					if (parseResult.SyncConfigs.Count > 0)
+					{
+						return await RunSyncWorkflowsAsync(parseResult, cancellationToken);
+					}
+
+					return await RunScanReportUpdatePipelineAsync(parseResult, cancellationToken);
+				}
 			catch (Exception ex)
 			{
 				ConsoleWriter.Out.Red().WriteLine($"Error: {ex.Message}").ResetColor();
@@ -144,4 +150,3 @@ namespace NuGroom
 		}
 	}
 }
-

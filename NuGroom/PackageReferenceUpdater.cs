@@ -1,9 +1,7 @@
+using System.Text.RegularExpressions;
 using NuGet.Versioning;
-
 using NuGroom.Configuration;
 using NuGroom.Nuget;
-
-using System.Text.RegularExpressions;
 
 namespace NuGroom
 {
@@ -154,7 +152,7 @@ namespace NuGroom
 				return null;
 			}
 
-			if (_sourcePackagesOnly && !pkgRef.NuGetInfo.SourceProjects.Any())
+			if (_sourcePackagesOnly && !(pkgRef.NuGetInfo.SourceProjects?.Any() ?? false))
 			{
 				if (skippedNoSource.Add(pkgRef.PackageName))
 				{

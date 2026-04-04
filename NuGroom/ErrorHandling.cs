@@ -4,26 +4,43 @@ namespace NuGroom
 {
 #pragma warning disable ConstructorDocumentationHeader // The constructor must have a documentation header.
 #pragma warning disable ClassDocumentationHeader // The class must have a documentation header.
+
 	/// <summary>
 	/// Custom exceptions for the application
 	/// </summary>
 	public class AzureDevOpsException : Exception
 	{
-		public AzureDevOpsException(string message) : base(message) { }
-		public AzureDevOpsException(string message, Exception innerException) : base(message, innerException) { }
+		public AzureDevOpsException(string message) : base(message)
+		{
+		}
+
+		public AzureDevOpsException(string message, Exception innerException) : base(message, innerException)
+		{
+		}
 	}
 
 	public class ConfigurationException : Exception
 	{
-		public ConfigurationException(string message) : base(message) { }
-		public ConfigurationException(string message, Exception innerException) : base(message, innerException) { }
+		public ConfigurationException(string message) : base(message)
+		{
+		}
+
+		public ConfigurationException(string message, Exception innerException) : base(message, innerException)
+		{
+		}
 	}
 
 	public class PackageExtractionException : Exception
 	{
-		public PackageExtractionException(string message) : base(message) { }
-		public PackageExtractionException(string message, Exception innerException) : base(message, innerException) { }
+		public PackageExtractionException(string message) : base(message)
+		{
+		}
+
+		public PackageExtractionException(string message, Exception innerException) : base(message, innerException)
+		{
+		}
 	}
+
 #pragma warning restore ClassDocumentationHeader // The class must have a documentation header.
 #pragma warning restore ConstructorDocumentationHeader // The constructor must have a documentation header.
 
@@ -47,7 +64,7 @@ namespace NuGroom
 		/// Gets or sets a value indicating whether debug logging is enabled.
 		/// </summary>
 		/// <value>
-		/// <c>true</c> if debug logging is enabled; otherwise, <c>false</c>. 
+		/// <c>true</c> if debug logging is enabled; otherwise, <c>false</c>.
 		/// Defaults to <c>true</c> when a debugger is attached.
 		/// </value>
 		public static bool EnableDebugLogging { get; set; } = Debugger.IsAttached;

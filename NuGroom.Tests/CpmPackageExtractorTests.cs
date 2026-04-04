@@ -295,7 +295,7 @@ namespace NuGroom.Tests
 			var cpmVersions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
 			{
 				["Newtonsoft.Json"] = "13.0.3",
-				["Serilog"]         = "3.1.1"
+				["Serilog"] = "3.1.1"
 			};
 
 			var merged = CpmPackageExtractor.MergeCpmVersions(references, cpmVersions);
