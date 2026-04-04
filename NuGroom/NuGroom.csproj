@@ -5,7 +5,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AssemblyVersion>0.1.0</AssemblyVersion>
+    <AssemblyVersion>1.0.0</AssemblyVersion>
 
     <!-- .NET Tool packaging -->
     <PackAsTool>true</PackAsTool>
@@ -13,7 +13,7 @@
 
     <!-- NuGet package metadata -->
     <PackageId>NuGroom</PackageId>
-    <Version>0.1.0</Version>
+    <Version>1.0.0</Version>
     <Authors>Hefaistos68</Authors>
     <Description>A dotnet tool that connects to Azure DevOps, scans repositories for NuGet package references, and provides analysis, version warnings, automated updates, package sync, and CPM migration with branch/PR workflows.</Description>
     <PackageTags>nuget;azure-devops;package-management;dotnet-tool;cpm;sbom</PackageTags>
