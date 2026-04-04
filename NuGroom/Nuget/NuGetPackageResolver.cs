@@ -178,6 +178,8 @@ namespace NuGroom.Nuget
 			return foundInfo;
 		}
 
+		private record PackageResolveResult(string Name, PackageInfo Info);
+
 		/// <summary>
 		/// Resolve multiple packages with concurrency
 		/// </summary>
@@ -188,11 +190,19 @@ namespace NuGroom.Nuget
 			CancellationToken cancellationToken = default)
 		{
 			var semaphore = new SemaphoreSlim(maxConcurrency, maxConcurrency);
+
 			var tasks = packageNames.Distinct().Select(async name =>
 			{
 				await semaphore.WaitAsync(cancellationToken);
-				try { return new { Name = name, Info = await ResolvePackageAsync(name, cancellationToken) }; }
-				finally { semaphore.Release(); }
+
+				try
+				{
+					return new PackageResolveResult(name, await ResolvePackageAsync(name, cancellationToken));
+				}
+				finally
+				{
+					semaphore.Release();
+				}
 			});
 			var results = await Task.WhenAll(tasks);
 			var dict = results.ToDictionary(r => r.Name, r => r.Info);

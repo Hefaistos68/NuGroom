@@ -21,6 +21,13 @@ namespace NuGroom.Workflows
         {
             ArgumentNullException.ThrowIfNull(parseResult);
 
+            if (parseResult.ResolveNuGet == false)
+            {
+                ConsoleWriter.Out.Red().WriteLine("Error: NuGet resolution is required for vulnerability listing. Please do not use --skip-nuget or ensure ResolveNuGet is enabled.").ResetColor();
+
+                return 1;
+            }
+
             List<PackageReferenceExtractor.PackageReference> references;
 
             if (parseResult.LocalPaths is { Count: > 0 })
@@ -47,6 +54,7 @@ namespace NuGroom.Workflows
             if (vulnerable.Count == 0)
             {
                 ConsoleWriter.Out.Green().WriteLine("No vulnerabilities found.").ResetColor();
+
                 return 0;
             }
 
